@@ -21,6 +21,7 @@ Plans 1 and 2 are built on branch `main`, pushed to https://github.com/Divyanshu
 - App side: `app/arsenal/update/`, checks every 6 h; offers a notification while in use, installs otherwise. Test with `-PupdateUrl=...`.
 
 ## Pointers
+- The spec, plans and design guide are on this PC only (git ignores them).
 - Spec: `docs/superpowers/specs/2026-12-25-arsenal-design.md`
 - Plans: `docs/superpowers/plans/`
 - Look: `MANGA_DESIGN_GUIDE.md`, `manga-design-reference.html` / `.png`

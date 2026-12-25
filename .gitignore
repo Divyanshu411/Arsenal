@@ -34,3 +34,7 @@ google-services.json
 
 #macOS
 .DS_Store
+
+# Design notes, kept on this PC only
+/MANGA_DESIGN_GUIDE.md
+/docs/superpowers/
