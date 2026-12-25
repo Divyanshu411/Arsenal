@@ -90,9 +90,10 @@ fun WheelDial(
                         maxLines = 1,
                         constraints = Constraints(maxWidth = room),
                     )
-                    rotate(-90f + (i + 0.5f) * slice) {
-                        val end = center.x + radius * 0.83f
-                        drawText(text, topLeft = Offset(end - text.size.width, center.y - text.size.height / 2))
+                    // Turned half round, so a name starts at the rim and reads in towards the middle.
+                    rotate(90f + (i + 0.5f) * slice) {
+                        val rimEnd = center.x - radius * 0.83f
+                        drawText(text, topLeft = Offset(rimEnd, center.y - text.size.height / 2))
                     }
                 }
             }
