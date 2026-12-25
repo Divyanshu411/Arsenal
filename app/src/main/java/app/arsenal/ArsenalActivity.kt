@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.arsenal.reminders.fire
 import app.arsenal.ui.ArsenalTheme
 import app.arsenal.ui.HomeScreen
 import app.arsenal.ui.Page
@@ -52,6 +53,12 @@ class ArsenalActivity : ComponentActivity() {
         val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         setContent { ArsenalTheme { App() } }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Also restores the alarm if the system dropped it.
+        fire(this)
     }
 
     @Composable
