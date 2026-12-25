@@ -1,0 +1,103 @@
+package app.arsenal.reminders
+
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.YearMonth
+import java.time.temporal.ChronoUnit
+
+const val HISTORY_DAYS = 30L
+private const val MISSED_AFTER_HOURS = 2L
+private const val SOON_DAYS = 30L
+
+private fun DoseLog.isFor(dose: Dose) = medicineId == dose.medicineId && due == dose.due.toString()
+private fun Snooze.isFor(dose: Dose) = medicineId == dose.medicineId && due == dose.due.toString()
+
+/** Marks a dose. Doing it twice changes nothing; changing Taken to Skipped gives the stock back. */
+fun record(data: AppData, dose: Dose, status: DoseStatus, now: LocalDateTime): AppData {
+    val snoozes = data.snoozes.filterNot { it.isFor(dose) }
+    val old = data.log.firstOrNull { it.isFor(dose) }
+    if (old?.status == status) return data.copy(snoozes = snoozes)
+
+    val medicine = data.medicines.firstOrNull { it.id == dose.medicineId }
+    val stock = medicine?.stock
+    val used = if (status == DoseStatus.TAKEN && stock != null) minOf(stock, medicine.perDose) else 0
+    val change = (old?.used ?: 0) - used
+    val medicines = data.medicines.map {
+        if (it.id == dose.medicineId && it.stock != null) it.copy(stock = it.stock + change) else it
+    }
+
+    val keepFrom = now.toLocalDate().minusDays(HISTORY_DAYS)
+    val log = (data.log.filterNot { it.isFor(dose) } + DoseLog(dose.medicineId, dose.due.toString(), status, used))
+        .filter { LocalDateTime.parse(it.due).toLocalDate() >= keepFrom }
+
+    return data.copy(medicines = medicines, log = log, snoozes = snoozes)
+}
+
+fun snooze(data: AppData, dose: Dose, now: LocalDateTime, minutes: Long = 10): AppData {
+    if (data.log.any { it.isFor(dose) }) return data
+    val until = now.plusMinutes(minutes).truncatedTo(ChronoUnit.MINUTES)
+    val others = data.snoozes.filterNot {
+        it.isFor(dose) || LocalDateTime.parse(it.until) < now.minusDays(1)
+    }
+    return data.copy(snoozes = others + Snooze(dose.medicineId, dose.due.toString(), until.toString()))
+}
+
+/** A month and year as printed on the pack means the last day of that month. */
+fun expiryFromMonth(year: Int, month: Int): LocalDate = YearMonth.of(year, month).atEndOfMonth()
+
+enum class ExpiryState { NONE, OK, SOON, EXPIRED }
+
+fun expiryState(m: Medicine, today: LocalDate): ExpiryState {
+    val date = m.expiry?.let(LocalDate::parse) ?: return ExpiryState.NONE
+    val left = ChronoUnit.DAYS.between(today, date)
+    return when {
+        left < 0 -> ExpiryState.EXPIRED
+        left <= SOON_DAYS -> ExpiryState.SOON
+        else -> ExpiryState.OK
+    }
+}
+
+fun isLow(m: Medicine): Boolean = m.stock != null && m.stock <= m.lowStockAt
+
+/** Scheduled doses of a day, plus logged ones that a later schedule change no longer produces. */
+private fun dosesOn(data: AppData, date: LocalDate): List<Dose> {
+    val logged = data.log.map { Dose(it.medicineId, LocalDateTime.parse(it.due)) }
+        .filter { it.due.toLocalDate() == date }
+    return (doses(data, date, date) + logged).distinct().sortedBy { it.due }
+}
+
+/** Days in a row, ending yesterday or today, with every dose taken. Days without doses do not break it. */
+fun streak(data: AppData, today: LocalDate): Int {
+    val taken = data.log.filter { it.status == DoseStatus.TAKEN }
+        .map { Dose(it.medicineId, LocalDateTime.parse(it.due)) }
+        .toSet()
+    var count = 0
+    for (back in 0L..HISTORY_DAYS) {
+        val due = dosesOn(data, today.minusDays(back))
+        if (due.isEmpty()) continue
+        if (due.all { it in taken }) count++
+        else if (back > 0) break // today may simply not be finished yet
+    }
+    return minOf(count, HISTORY_DAYS.toInt())
+}
+
+/** Name search, earliest expiry first, no expiry last. */
+fun cabinet(data: AppData, query: String): List<Medicine> =
+    data.medicines
+        .filter { it.name.contains(query.trim(), ignoreCase = true) }
+        .sortedWith(compareBy<Medicine, String?>(nullsLast<String>()) { it.expiry }.thenBy { it.name.lowercase() })
+
+enum class TodayState { UPCOMING, DUE, MISSED, TAKEN, SKIPPED }
+
+fun today(data: AppData, now: LocalDateTime): List<Pair<Dose, TodayState>> =
+    dosesOn(data, now.toLocalDate()).map { dose ->
+        val log = data.log.firstOrNull { it.isFor(dose) }
+        val snoozedTo = data.snoozes.firstOrNull { it.isFor(dose) }?.let { LocalDateTime.parse(it.until) }
+        dose to when {
+            log?.status == DoseStatus.TAKEN -> TodayState.TAKEN
+            log?.status == DoseStatus.SKIPPED -> TodayState.SKIPPED
+            now < (snoozedTo ?: dose.due) -> TodayState.UPCOMING
+            now > dose.due.plusHours(MISSED_AFTER_HOURS) -> TodayState.MISSED
+            else -> TodayState.DUE
+        }
+    }
