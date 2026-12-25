@@ -72,6 +72,7 @@ private val tools = listOf(
     Tool("ruler", "Ruler", "Measure small things.", R.drawable.ic_art_ruler, omni = 2),
     Tool("flashlight", "Flashlight", "Light it up.", R.drawable.ic_art_flashlight, omni = 3),
     Tool("wheel", "Wheel", "Let fate pick.", R.drawable.ic_art_wheel, Screen.Wheel),
+    Tool("password", "Password", "Make a strong one.", R.drawable.ic_art_password, Screen.Password),
 )
 
 private val TILE_HEIGHT = 176.dp

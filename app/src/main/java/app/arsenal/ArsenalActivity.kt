@@ -1,5 +1,6 @@
 package app.arsenal
 
+import app.arsenal.password.PasswordScreen
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -29,6 +30,7 @@ sealed interface Screen {
     data object Medicine : Screen
     data object Events : Screen
     data object Wheel : Screen
+    data object Password : Screen
     data class Editor(val medicineId: String?) : Screen
     data class EventEditor(val eventId: String?) : Screen
 
@@ -38,6 +40,7 @@ sealed interface Screen {
             Medicine -> "medicine"
             Events -> "events"
             Wheel -> "wheel"
+            Password -> "password"
             is Editor -> "editor:" + medicineId.orEmpty()
             is EventEditor -> "event:" + eventId.orEmpty()
         }
@@ -49,6 +52,7 @@ sealed interface Screen {
                 "medicine" -> Medicine
                 "events" -> Events
                 "wheel" -> Wheel
+                "password" -> Password
                 "editor" -> Editor(id)
                 "event" -> EventEditor(id)
                 else -> Home
@@ -92,6 +96,7 @@ class ArsenalActivity : ComponentActivity() {
                 Screen.Medicine -> MedicineScreen(back, open)
                 Screen.Events -> EventsScreen(back, open)
                 Screen.Wheel -> WheelScreen()
+                Screen.Password -> PasswordScreen(back)
                 is Screen.Editor -> MedicineEditor(screen.medicineId, back)
                 is Screen.EventEditor -> EventEditor(screen.eventId, back)
             }
