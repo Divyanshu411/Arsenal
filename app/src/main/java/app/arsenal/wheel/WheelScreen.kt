@@ -150,7 +150,8 @@ fun WheelScreen() {
                 if (under >= 0) options[under] else "Who decides?",
                 style = type.displayMedium,
                 color = colors.ink,
-                maxLines = 1,
+                // The pick is named only here, so it gets room to be read in full.
+                maxLines = if (winner != null) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             HorizontalDivider(Modifier.padding(top = 6.dp), thickness = 3.dp, color = colors.ink)
