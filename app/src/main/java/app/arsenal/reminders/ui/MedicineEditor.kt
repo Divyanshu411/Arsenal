@@ -146,7 +146,7 @@ fun MedicineEditor(medicineId: String?, onBack: () -> Unit) {
     // "Tablets" and "Pills" start a label; "ml" is never capitalised.
     val unit = if (form == MedicineForm.LIQUID) form.many else form.many.replaceFirstChar(Char::uppercase)
 
-    Page(if (old == null) "Add medicine" else "Edit medicine", onBack) {
+    Page(if (old == null) "Add medicine" else "Edit medicine") {
         Field(name, { name = it }, "Name")
         Field(purpose, { purpose = it }, "What it is for")
         Label("Form")

@@ -6,7 +6,7 @@ One lightweight personal Android app ("Arsenal") replacing several small ones. P
 ## Done
 Plans 1 and 2 are built on branch `arsenal` (local git, never push). Tested on the emulator only.
 - Home: every tool is a tile in one grid; hold a tile to move it (order kept in SharedPreferences "home").
-- Look rules: icons on buttons (`ic_ui_*`), no helper text, `Arsenal.gap`/`tight` spacing; no on-screen Back on Medicine, Events, Password, Wheel.
+- Look rules: icons on buttons (`ic_ui_*`), no helper text, `Arsenal.gap`/`tight` spacing; no on-screen Back button anywhere in Arsenal's own screens, forms included (system back gesture).
 - Medicine and event reminders, backup, compass/level/ruler/flashlight, manga look.
 - Wheel: tap it to spin (no button); per-option colours, background takes the winning colour; sliders for repeats, text size, spin length, speed; 50 options, 100 slices.
 - Password generator (from KeePassDX); passphrases removed at the user's request.

@@ -107,7 +107,7 @@ fun EventEditor(eventId: String?, onBack: () -> Unit) {
         onBack()
     }
 
-    Page(if (old == null) "Add event" else "Edit event", onBack) {
+    Page(if (old == null) "Add event" else "Edit event") {
         Field(title, { title = it }, "Title")
         Label("Icon")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

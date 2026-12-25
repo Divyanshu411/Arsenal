@@ -104,7 +104,6 @@ fun Modifier.paper(paper: Color = Arsenal.colors.paper): Modifier {
 @Composable
 fun Page(
     title: String? = null,
-    onBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -116,7 +115,6 @@ fun Page(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(Arsenal.gap),
     ) {
-        if (onBack != null) InkButton("Back", onBack, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_back)
         if (title != null) SectionHeading(title)
         content()
     }
