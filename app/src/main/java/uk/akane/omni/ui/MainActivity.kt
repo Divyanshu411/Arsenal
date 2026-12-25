@@ -1,7 +1,6 @@
 package uk.akane.omni.ui
 
 import android.os.Bundle
-import android.util.Log
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -24,23 +23,20 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        Log.d("TAG", "YES:: ${intent.extras}")
-        if (intent.hasExtra("targetFragment")) {
-            intent.getIntExtra("targetFragment", 0).let {
-                when (it) {
-                    1 -> {
-                        startFragment(LevelFragment())
-                        postComplete()
-                    }
-                    2 -> {
-                        startFragment(RulerFragment())
-                        postComplete()
-                    }
-                    3 -> {
-                        startFragment(FlashlightFragment())
-                        postComplete()
-                    }
-                }
+        if (savedInstanceState != null) {
+            // Restored fragments do not report back; do not hold the splash screen for them.
+            postComplete()
+        } else {
+            val tool = when (intent.getIntExtra("targetFragment", 0)) {
+                1 -> LevelFragment()
+                2 -> RulerFragment()
+                3 -> FlashlightFragment()
+                else -> null
+            }
+            if (tool != null) {
+                // No back stack entry, so Back returns to the Arsenal home screen.
+                supportFragmentManager.commit { replace(R.id.container, tool) }
+                postComplete()
             }
         }
     }
