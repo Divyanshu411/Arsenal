@@ -10,7 +10,9 @@ Plans 1 and 2 are built on branch `main`, pushed to https://github.com/Divyanshu
 - Medicine and event reminders, backup, compass/level/ruler/flashlight, manga look.
 - Wheel: tap it to spin (no button); per-option colours, background takes the winning colour; sliders for repeats, text size, spin length, speed; 50 options, 100 slices.
 - Password generator (from KeePassDX); passphrases removed at the user's request.
-- Medicine tabs: Today, Storage, History. Storage replaced "Medicines": purpose, expiry, packets; "Mark finished" hides it in a greyed list and stops its reminders; Restore brings it back. Forms include sachet.
+- Medicine tabs: Today, Storage, Calendar. Storage only tracks what is owned (purpose, expiry, packets, stock); "Add reminder" on Today picks a stored medicine and sets amount and times (`ReminderEditor`). "Mark finished" hides a medicine and stops its reminder; Restore brings it back. Forms include sachet.
+- Calendar: month view of taken, missed, skipped and scheduled doses; past and today can be marked; what was taken is kept two years. Unmarked doses vanish from past days if that reminder is removed or retimed.
+- Home has a floating settings button (version, author "Divine"). The compass, level, ruler and flashlight settings no longer have an About section or a back arrow.
 - Scanner: FairScan 2.5.0 in modules `scanner/` and `imageprocessing/`, wears Arsenal's look (theme and controls from module `design/`), light only.
 - Torrent: LibreTorrent 4.1.1 in module `torrent/`, keeps its own look (user's choice), light only, so its theme setting does nothing. Its crash reporter and launcher entry were removed; `TorrentApp.init` runs from `ArsenalApp`. It opens magnet links and `.torrent` files.
 - AGP 9.5, Kotlin 2.4, compileSdk 37. Release APK about 36 MB (4 MB without the scanner and torrent).

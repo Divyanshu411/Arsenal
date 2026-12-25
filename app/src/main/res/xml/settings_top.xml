@@ -40,24 +40,4 @@
 
     </PreferenceCategory>
 
-    <PreferenceCategory
-        android:title="@string/about"
-        android:layout="@layout/preference_cate">
-
-        <Preference
-            android:icon="@drawable/ic_omni"
-            android:key="version"
-            android:layout="@layout/preference_basic_top"
-            android:summary="@string/settings_unknown_version"
-            android:title="@string/app_name" />
-
-        <Preference
-            android:icon="@drawable/ic_group"
-            android:key="author"
-            android:layout="@layout/preference_basic_down"
-            android:summary="@string/author"
-            android:title="@string/settings_author_name" />
-
-    </PreferenceCategory>
-
 </PreferenceScreen>

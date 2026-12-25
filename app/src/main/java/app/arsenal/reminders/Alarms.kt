@@ -46,10 +46,12 @@ fun edit(context: Context, change: (AppData) -> AppData): Boolean {
     fire(context)
     val store = context.store
     fun inUse() = store.data.value.medicines.filterNot { it.finished }.map { it.id }.toSet()
+    fun reminded() = store.data.value.medicines.filter { it.schedule != null }.map { it.id }.toSet()
     val before = inUse()
+    val remindedBefore = reminded()
     val saved = store.update(change)
     if (!saved && !store.damaged) announceUnsaved(context)
-    (before - inUse()).forEach { cancelMedicineNotifications(context, it) }
+    ((before - inUse()) + (remindedBefore - reminded())).forEach { cancelMedicineNotifications(context, it) }
     reschedule(context)
     return saved
 }

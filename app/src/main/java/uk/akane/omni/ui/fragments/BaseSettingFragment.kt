@@ -24,10 +24,6 @@ abstract class BaseSettingFragment(private val str: Int,
 		rootView.findViewById<AppBarLayout>(R.id.appbarlayout)!!.enableEdgeToEdgePaddingListener()
 		topAppBar.title = getString(str)
 
-		topAppBar.setNavigationOnClickListener {
-			requireActivity().supportFragmentManager.popBackStack()
-		}
-
 		childFragmentManager
 			.beginTransaction()
 			.addToBackStack(System.currentTimeMillis().toString())

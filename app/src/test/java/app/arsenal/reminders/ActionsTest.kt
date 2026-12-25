@@ -51,7 +51,7 @@ class ActionsTest {
         assertEquals("2026-01-02T09:15", snooze(data, dose, now).snoozes.single().until)
 
     @Test fun oldLogIsDropped() {
-        val old = data.copy(log = listOf(DoseLog("m", "2025-11-01T09:00", TAKEN)))
+        val old = data.copy(log = listOf(DoseLog("m", "2023-11-01T09:00", TAKEN)))
         assertEquals(listOf("2026-01-02T09:00"), record(old, dose, TAKEN, now).log.map { it.due })
     }
 

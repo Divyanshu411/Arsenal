@@ -8,6 +8,8 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 const val HISTORY_DAYS = 30L
+/** How long what was taken is remembered, for the calendar. */
+private const val LOG_DAYS = 731L
 private const val MISSED_AFTER_HOURS = 2L
 private const val SOON_DAYS = 30L
 
@@ -28,7 +30,7 @@ fun record(data: AppData, dose: Dose, status: DoseStatus, now: LocalDateTime): A
         if (it.id == dose.medicineId && it.stock != null) it.copy(stock = it.stock + change) else it
     }
 
-    val keepFrom = now.toLocalDate().minusDays(HISTORY_DAYS)
+    val keepFrom = now.toLocalDate().minusDays(LOG_DAYS)
     val log = (data.log.filterNot { it.isFor(dose) } + DoseLog(dose.medicineId, dose.due.toString(), status, used))
         .filter { LocalDateTime.parse(it.due).toLocalDate() >= keepFrom }
 
@@ -43,6 +45,12 @@ fun snooze(data: AppData, dose: Dose, now: LocalDateTime, minutes: Long = 10): A
     }
     return data.copy(snoozes = others + Snooze(dose.medicineId, dose.due.toString(), until.toString()))
 }
+
+/** Stops the reminder; the medicine stays in storage and what was taken stays in the calendar. */
+fun removeReminder(data: AppData, id: String): AppData = data.copy(
+    medicines = data.medicines.map { if (it.id == id) it.copy(schedule = null) else it },
+    snoozes = data.snoozes.filterNot { it.medicineId == id },
+)
 
 /** Marks a medicine as used up. */
 fun finish(data: AppData, id: String): AppData = data.copy(
@@ -81,8 +89,9 @@ fun isLow(m: Medicine): Boolean = m.stock != null && m.stock <= m.lowStockAt
 
 /** Scheduled doses of a day, plus logged ones that a later schedule change no longer produces. */
 private fun dosesOn(data: AppData, date: LocalDate): List<Dose> {
-    val logged = data.log.map { Dose(it.medicineId, LocalDateTime.parse(it.due)) }
-        .filter { it.due.toLocalDate() == date }
+    val day = date.toString()
+    val logged = data.log.filter { it.due.startsWith(day) }
+        .map { Dose(it.medicineId, LocalDateTime.parse(it.due)) }
     return (doses(data, date, date) + logged).distinct().sortedBy { it.due }
 }
 
@@ -132,13 +141,20 @@ private fun stateOf(data: AppData, dose: Dose, now: LocalDateTime): TodayState {
     }
 }
 
-/** Every dose of the last [HISTORY_DAYS] days that was marked or missed, newest first. */
-fun history(data: AppData, now: LocalDateTime): List<Pair<Dose, TodayState>> =
-    (0L..HISTORY_DAYS)
-        .flatMap { dosesOn(data, now.toLocalDate().minusDays(it)) }
-        .map { it to stateOf(data, it, now) }
-        .filter { it.second == TodayState.TAKEN || it.second == TodayState.SKIPPED || it.second == TodayState.MISSED }
-        .sortedByDescending { it.first.due }
+/** Every dose of one day, past or to come, with how it stands at [now]. */
+fun dayDoses(data: AppData, date: LocalDate, now: LocalDateTime): List<Pair<Dose, TodayState>> =
+    dosesOn(data, date).map { it to stateOf(data, it, now) }
+
+/** What the calendar says about a whole day. */
+enum class DayMark { NONE, TAKEN, MISSED, SCHEDULED, SKIPPED }
+
+fun dayMark(states: List<TodayState>): DayMark = when {
+    states.isEmpty() -> DayMark.NONE
+    TodayState.MISSED in states -> DayMark.MISSED
+    TodayState.DUE in states || TodayState.UPCOMING in states -> DayMark.SCHEDULED
+    TodayState.SKIPPED in states -> DayMark.SKIPPED
+    else -> DayMark.TAKEN
+}
 
 /** The dose to show on the home tile: due now, else missed, else the next one. */
 fun nextDose(doses: List<Pair<Dose, TodayState>>): Pair<Dose, TodayState>? =

@@ -39,16 +39,6 @@ class FixesTest {
         assertEquals(TodayState.DUE, today(snoozed, at("2026-01-02T11:30")).single { it.first.due == at("2026-01-02T09:00") }.second)
     }
 
-    @Test fun historyListsMissedDoses() {
-        val marked = data.copy(log = listOf(DoseLog("m", "2026-01-02T09:00", DoseStatus.TAKEN)))
-        assertEquals(
-            listOf("2026-01-03T09:00" to TodayState.MISSED, "2026-01-02T09:00" to TodayState.TAKEN, "2026-01-01T09:00" to TodayState.MISSED),
-            history(marked, at("2026-01-03T12:00")).map { it.first.due.toString() to it.second },
-        )
-    }
-
-    @Test fun historyLeavesOutDosesStillOpen() = assertTrue(history(data, at("2026-01-01T10:00")).isEmpty())
-
     @Test fun passedOneOffEventStillLeavesAnAlarm() =
         assertNotNull(nextAlarm(AppData(events = listOf(Event("e", "x", "2025-01-01"))), at("2026-01-01T09:00")))
 }

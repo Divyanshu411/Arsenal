@@ -24,7 +24,7 @@ import app.arsenal.reminders.DoseStatus
 import app.arsenal.reminders.TodayState
 import app.arsenal.reminders.markDose
 import app.arsenal.reminders.doseLine
-import app.arsenal.reminders.history
+import app.arsenal.reminders.Dose
 import app.arsenal.reminders.edit
 import app.arsenal.reminders.unmark
 import app.arsenal.reminders.streak
@@ -38,7 +38,6 @@ import app.arsenal.ui.Panel
 import app.arsenal.ui.Stamp
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 
 /** The current time, refreshed each minute and whenever the screen comes back. */
 @Composable
@@ -54,19 +53,26 @@ fun rememberNow(): LocalDateTime {
 }
 
 @Composable
-fun stateStamp(state: TodayState) = when (state) {
+fun stateStamp(state: TodayState, upcoming: String = "Up next") = when (state) {
     TodayState.TAKEN -> Stamp("Taken ✓", Arsenal.colors.leaf)
     TodayState.SKIPPED -> Stamp("Skipped", Arsenal.colors.surface)
     TodayState.DUE -> Stamp("Due now", Arsenal.colors.yellow)
     TodayState.MISSED -> Stamp("Missed", Arsenal.colors.red)
-    TodayState.UPCOMING -> Stamp("Up next", Arsenal.colors.sky)
+    TodayState.UPCOMING -> Stamp(upcoming, Arsenal.colors.sky)
 }
 
+/** One dose with how it stands; without [markable] it is only to look at. */
 @Composable
-fun TodayTab(data: AppData, onOpen: (Screen) -> Unit) {
+fun DosePanel(
+    data: AppData,
+    dose: Dose,
+    state: TodayState,
+    time: String,
+    markable: Boolean = true,
+    onClick: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
-    val now = rememberNow()
-    val doses = today(data, now)
+    val medicine = data.medicines.firstOrNull { it.id == dose.medicineId } ?: return
     var marked by remember { mutableLongStateOf(0L) }
     // A second tap on a button that has just moved must not mark something else.
     fun once(action: () -> Unit) {
@@ -76,21 +82,14 @@ fun TodayTab(data: AppData, onOpen: (Screen) -> Unit) {
         }
     }
 
-    if (doses.isEmpty()) {
-        Panel(Modifier.fillMaxWidth()) {
-            Text("No doses today.", style = MaterialTheme.typography.bodyLarge)
-        }
-    }
-    doses.forEach { (dose, state) ->
-        val medicine = data.medicines.firstOrNull { it.id == dose.medicineId } ?: return@forEach
-        Panel(Modifier.fillMaxWidth()) {
-            ArtIcon(formIcon(medicine.form))
-            val yesterday = if (dose.due.toLocalDate() < now.toLocalDate()) "Yesterday · " else ""
-            Label(yesterday + timeText(context, dose.due.toLocalTime()))
-            Text(medicine.name, style = MaterialTheme.typography.titleLarge)
-            val line = listOf(doseLine(medicine), medicine.note).filter { it.isNotBlank() }.joinToString(" · ")
-            Text(line, style = MaterialTheme.typography.bodyMedium)
-            stateStamp(state)
+    Panel(Modifier.fillMaxWidth(), onClick = onClick) {
+        ArtIcon(formIcon(medicine.form))
+        Label(time)
+        Text(medicine.name, style = MaterialTheme.typography.titleLarge)
+        val line = listOf(doseLine(medicine), medicine.note).filter { it.isNotBlank() }.joinToString(" · ")
+        Text(line, style = MaterialTheme.typography.bodyMedium)
+        stateStamp(state, if (markable) "Up next" else "Scheduled")
+        if (markable) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (state != TodayState.TAKEN) {
                     InkButton("Taken", { once { markDose(context, dose, DoseStatus.TAKEN) } }, icon = DesignR.drawable.ic_ui_check)
@@ -104,6 +103,25 @@ fun TodayTab(data: AppData, onOpen: (Screen) -> Unit) {
             }
         }
     }
+}
+
+@Composable
+fun TodayTab(data: AppData, onOpen: (Screen) -> Unit) {
+    val context = LocalContext.current
+    val now = rememberNow()
+    val doses = today(data, now)
+
+    if (doses.isEmpty()) {
+        Panel(Modifier.fillMaxWidth()) {
+            Text("No doses today.", style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+    doses.forEach { (dose, state) ->
+        val yesterday = if (dose.due.toLocalDate() < now.toLocalDate()) "Yesterday · " else ""
+        DosePanel(data, dose, state, yesterday + timeText(context, dose.due.toLocalTime())) {
+            onOpen(Screen.Reminder(dose.medicineId))
+        }
+    }
 
     val days = streak(data, now.toLocalDate())
     Panel(Modifier.fillMaxWidth(), color = Arsenal.colors.sky) {
@@ -114,29 +132,7 @@ fun TodayTab(data: AppData, onOpen: (Screen) -> Unit) {
         )
     }
     InkButton(
-        "Add reminder", { onOpen(Screen.Editor(null)) },
+        "Add reminder", { onOpen(Screen.Reminder(null)) },
         Modifier.fillMaxWidth(), color = Arsenal.colors.yellow, icon = DesignR.drawable.ic_ui_add,
     )
-}
-
-@Composable
-fun HistoryTab(data: AppData) {
-    val context = LocalContext.current
-    val days = history(data, rememberNow()).groupBy { it.first.due.toLocalDate() }
-
-    if (days.isEmpty()) {
-        Panel(Modifier.fillMaxWidth()) {
-            Text("No history yet.", style = MaterialTheme.typography.bodyLarge)
-        }
-    }
-    days.forEach { (day, entries) ->
-        Panel(Modifier.fillMaxWidth()) {
-            Label(day.format(DateTimeFormatter.ofPattern("EEEE · d MMMM")))
-            entries.forEach { (dose, state) ->
-                val name = data.medicines.firstOrNull { it.id == dose.medicineId }?.name ?: "Deleted medicine"
-                Text("${timeText(context, dose.due.toLocalTime())}  $name", style = MaterialTheme.typography.bodyLarge)
-                stateStamp(state)
-            }
-        }
-    }
 }

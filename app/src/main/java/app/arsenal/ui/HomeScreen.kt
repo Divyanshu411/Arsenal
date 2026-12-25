@@ -4,6 +4,11 @@ import app.arsenal.design.R as DesignR
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -106,79 +111,86 @@ fun HomeScreen(onOpen: (Screen) -> Unit, onTool: (Int) -> Unit) {
     // A damaged file is never written over, so anything added now would be lost.
     val shown = order.filterNot { context.store.damaged && (it == "medicine" || it == "events") }
 
-    LazyVerticalGrid(
-        GridCells.Fixed(2),
-        Modifier.fillMaxSize().paper().safeDrawingPadding(),
-        state = grid,
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(Arsenal.gap),
-        verticalArrangement = Arrangement.spacedBy(Arsenal.gap),
-    ) {
-        item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(Arsenal.gap)) {
-                Text(
-                    buildAnnotatedString {
-                        append("ARSENAL")
-                        withStyle(SpanStyle(color = colors.red)) { append("✳") }
-                    },
-                    style = type.titleLarge,
-                    color = colors.ink,
-                )
-                HorizontalDivider(thickness = 3.dp, color = colors.ink)
+    Box(Modifier.fillMaxSize().paper().safeDrawingPadding()) {
+        LazyVerticalGrid(
+            GridCells.Fixed(2),
+            Modifier.fillMaxSize(),
+            state = grid,
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
+            horizontalArrangement = Arrangement.spacedBy(Arsenal.gap),
+            verticalArrangement = Arrangement.spacedBy(Arsenal.gap),
+        ) {
+            item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(Arsenal.gap)) {
+                    Text(
+                        buildAnnotatedString {
+                            append("ARSENAL")
+                            withStyle(SpanStyle(color = colors.red)) { append("✳") }
+                        },
+                        style = type.titleLarge,
+                        color = colors.ink,
+                    )
+                    HorizontalDivider(thickness = 3.dp, color = colors.ink)
 
-                if (context.store.damaged) {
-                    Panel(Modifier.fillMaxWidth(), color = colors.red) {
-                        Text("The data file cannot be read.", style = type.titleMedium, color = colors.ink)
-                        Text("It has been left untouched. Import a backup to carry on.", style = type.bodyMedium, color = colors.ink)
-                        ImportButton()
+                    if (context.store.damaged) {
+                        Panel(Modifier.fillMaxWidth(), color = colors.red) {
+                            Text("The data file cannot be read.", style = type.titleMedium, color = colors.ink)
+                            Text("It has been left untouched. Import a backup to carry on.", style = type.bodyMedium, color = colors.ink)
+                            ImportButton()
+                        }
                     }
-                }
 
-                Panel(Modifier.fillMaxWidth(), color = colors.yellow) {
-                    Label(now.format(DateTimeFormatter.ofPattern("EEEE · d MMMM")))
-                    Spacer(Modifier.height(10.dp))
-                    Text("Make today\ncount.", style = type.headlineLarge, color = colors.ink)
+                    Panel(Modifier.fillMaxWidth(), color = colors.yellow) {
+                        Label(now.format(DateTimeFormatter.ofPattern("EEEE · d MMMM")))
+                        Spacer(Modifier.height(10.dp))
+                        Text("Make today\ncount.", style = type.headlineLarge, color = colors.ink)
+                    }
                 }
             }
-        }
 
-        items(shown, key = { it }) { id ->
-            ReorderableItem(reorder, key = id) { dragging ->
-                val tile = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        val scale = if (dragging) 1.05f else 1f
-                        scaleX = scale
-                        scaleY = scale
-                    }
-                // Inside the tile's click, so that letting go after a hold does not also open it.
-                val hold = Modifier.longPressDraggableHandle(
-                    onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
-                    onDragStopped = { prefs.edit().putString("order", order.joinToString(",")).apply() },
-                )
-                when (id) {
-                    "medicine" -> MedicineTile(data, now, tile, hold) { onOpen(Screen.Medicine) }
-                    "events" -> EventsTile(data, now, tile, hold) { onOpen(Screen.Events) }
-                    else -> tools.first { it.id == id }.let { tool ->
-                        Panel(
-                            tile,
-                            onClick = {
-                                when {
-                                    tool.screen != null -> onOpen(tool.screen)
-                                    tool.activity != null -> context.startActivity(Intent(context, tool.activity))
-                                    else -> onTool(tool.omni)
-                                }
-                            },
-                            inner = hold.fillMaxWidth().heightIn(min = TILE_HEIGHT),
-                        ) {
-                            ArtIcon(tool.icon, 64.dp)
-                            Spacer(Modifier.weight(1f))
-                            Text(tool.name, style = type.titleMedium, color = colors.ink)
+            items(shown, key = { it }) { id ->
+                ReorderableItem(reorder, key = id) { dragging ->
+                    val tile = Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            val scale = if (dragging) 1.05f else 1f
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                    // Inside the tile's click, so that letting go after a hold does not also open it.
+                    val hold = Modifier.longPressDraggableHandle(
+                        onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
+                        onDragStopped = { prefs.edit().putString("order", order.joinToString(",")).apply() },
+                    )
+                    when (id) {
+                        "medicine" -> MedicineTile(data, now, tile, hold) { onOpen(Screen.Medicine) }
+                        "events" -> EventsTile(data, now, tile, hold) { onOpen(Screen.Events) }
+                        else -> tools.first { it.id == id }.let { tool ->
+                            Panel(
+                                tile,
+                                onClick = {
+                                    when {
+                                        tool.screen != null -> onOpen(tool.screen)
+                                        tool.activity != null -> context.startActivity(Intent(context, tool.activity))
+                                        else -> onTool(tool.omni)
+                                    }
+                                },
+                                inner = hold.fillMaxWidth().heightIn(min = TILE_HEIGHT),
+                            ) {
+                                ArtIcon(tool.icon, 64.dp)
+                                Spacer(Modifier.weight(1f))
+                                Text(tool.name, style = type.titleMedium, color = colors.ink)
+                            }
                         }
                     }
                 }
             }
         }
+        InkIconButton(
+            ImageVector.vectorResource(DesignR.drawable.ic_ui_settings), "Settings",
+            { onOpen(Screen.Settings) },
+            Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        )
     }
 }
 

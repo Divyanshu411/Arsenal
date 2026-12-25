@@ -89,7 +89,8 @@ private fun MedicineRow(m: Medicine, action: String, actionIcon: Int, onClick: (
         ArtIcon(formIcon(m.form), greyed = m.finished)
         Text(m.name, style = MaterialTheme.typography.titleLarge)
         if (m.purpose.isNotBlank()) Text("For " + m.purpose, style = MaterialTheme.typography.bodyLarge)
-        Text(doseLine(m), style = MaterialTheme.typography.bodyMedium)
+        val amount = if (m.schedule != null) doseLine(m) else m.dose
+        if (amount.isNotBlank()) Text(amount, style = MaterialTheme.typography.bodyMedium)
         val facts = listOfNotNull(
             m.expiry?.let { "Exp " + LocalDate.parse(it).format(DateTimeFormatter.ofPattern("MM/yyyy")) },
             m.packets?.let { "$it ${if (it == 1) "packet" else "packets"}" },

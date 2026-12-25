@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 private fun at(s: String) = LocalDateTime.parse(s)
@@ -25,12 +26,12 @@ class StorageTest {
     @Test fun whatWasTakenStaysInHistory() {
         val dose = Dose("m", at("2026-01-01T09:00"))
         val finished = finish(record(data, dose, DoseStatus.TAKEN, at("2026-01-01T09:01")), "m")
-        assertEquals(listOf(dose), history(finished, at("2026-01-03T12:00")).map { it.first })
+        assertEquals(listOf(dose), dayDoses(finished, LocalDate.parse("2026-01-01"), at("2026-01-03T12:00")).map { it.first })
     }
 
     @Test fun restoringStartsFromNowSoNothingCountsAsMissed() {
         val back = restore(finish(data, "m"), "m", at("2026-02-01T12:00"))
-        assertTrue(history(back, at("2026-02-01T12:00")).isEmpty())
+        assertTrue(dayDoses(back, LocalDate.parse("2026-01-20"), at("2026-02-01T12:00")).isEmpty())
         assertEquals(at("2026-02-02T09:00"), nextAlarm(back, at("2026-02-01T12:00")))
     }
 

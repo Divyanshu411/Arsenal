@@ -21,9 +21,7 @@
             android:layout_height="?attr/actionBarSize"
             android:elevation="0dp"
             app:layout_collapseMode="pin"
-            app:navigationIcon="@drawable/ic_arrow_back"
-            android:background="@drawable/manga_paper"
-            app:navigationIconTint="?colorOnSurface" />
+            android:background="@drawable/manga_paper" />
 
     </com.google.android.material.appbar.AppBarLayout>
 
