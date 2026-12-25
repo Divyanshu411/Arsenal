@@ -72,35 +72,38 @@ fun HomeScreen(onOpen: (Screen) -> Unit) {
             Text("Make today\ncount.", style = type.headlineLarge, color = colors.ink)
         }
 
-        val doses = today(data, now)
-        val next = doses.firstOrNull { it.second == TodayState.DUE || it.second == TodayState.MISSED }
-            ?: doses.firstOrNull { it.second == TodayState.UPCOMING }
-        val medicine = next?.let { n -> data.medicines.firstOrNull { it.id == n.first.medicineId } }
-        Panel(Modifier.fillMaxWidth(), color = colors.leaf, onClick = { onOpen(Screen.Medicine) }) {
-            Label("Medicine")
-            Spacer(Modifier.height(8.dp))
-            if (next != null && medicine != null) {
-                Text(medicine.name, style = type.titleLarge, color = colors.ink)
-                Text(timeText(context, next.first.due.toLocalTime()), style = type.bodyMedium, color = colors.ink)
-                stateStamp(next.second)
+        // A damaged file is never written over, so anything added now would be lost.
+        if (!context.store.damaged) {
+            val doses = today(data, now)
+            val next = doses.firstOrNull { it.second == TodayState.DUE || it.second == TodayState.MISSED }
+                ?: doses.firstOrNull { it.second == TodayState.UPCOMING }
+            val medicine = next?.let { n -> data.medicines.firstOrNull { it.id == n.first.medicineId } }
+            Panel(Modifier.fillMaxWidth(), color = colors.leaf, onClick = { onOpen(Screen.Medicine) }) {
+                Label("Medicine")
                 Spacer(Modifier.height(8.dp))
-                InkButton("Mark taken", { markDose(context, next.first, DoseStatus.TAKEN) })
-            } else {
-                Text("Nothing due", style = type.titleLarge, color = colors.ink)
-                Text("Today's doses, your list, history.", style = type.bodyMedium, color = colors.ink)
+                if (next != null && medicine != null) {
+                    Text(medicine.name, style = type.titleLarge, color = colors.ink)
+                    Text(timeText(context, next.first.due.toLocalTime()), style = type.bodyMedium, color = colors.ink)
+                    stateStamp(next.second)
+                    Spacer(Modifier.height(8.dp))
+                    InkButton("Mark taken", { markDose(context, next.first, DoseStatus.TAKEN) })
+                } else {
+                    Text("Nothing due", style = type.titleLarge, color = colors.ink)
+                    Text("Today's doses, your list, history.", style = type.bodyMedium, color = colors.ink)
+                }
             }
-        }
 
-        Panel(Modifier.fillMaxWidth(), onClick = { onOpen(Screen.Events) }) {
-            Label("Events")
-            Spacer(Modifier.height(8.dp))
-            val event = upcoming(data, now.toLocalDate()).firstOrNull { it.second != null }
-            Text(event?.first?.title ?: "Nothing coming up", style = type.titleLarge, color = colors.ink)
-            Text(
-                if (event != null) daysLeftText(event.second) else "Birthdays, renewals, trips.",
-                style = type.bodyMedium,
-                color = colors.ink,
-            )
+            Panel(Modifier.fillMaxWidth(), onClick = { onOpen(Screen.Events) }) {
+                Label("Events")
+                Spacer(Modifier.height(8.dp))
+                val event = upcoming(data, now.toLocalDate()).firstOrNull { it.second != null }
+                Text(event?.first?.title ?: "Nothing coming up", style = type.titleLarge, color = colors.ink)
+                Text(
+                    if (event != null) daysLeftText(event.second) else "Birthdays, renewals, trips.",
+                    style = type.bodyMedium,
+                    color = colors.ink,
+                )
+            }
         }
 
         Panel(Modifier.fillMaxWidth(), color = colors.sky, onClick = { onOpen(Screen.Tools) }) {
