@@ -70,7 +70,8 @@ fun ImportButton() {
             onDismiss = { chosen = null },
         ) {
             Text(
-                "The backup has ${backup.medicines.size} medicines and ${backup.events.size} events. " +
+                "The backup has ${backup.medicines.size} medicines, ${backup.events.size} events " +
+                    "and ${backup.wheels.size} wheels. " +
                     "What is in the app now will be replaced.",
                 style = MaterialTheme.typography.bodyLarge,
             )
@@ -87,7 +88,7 @@ fun BackupSection() {
 
     Panel(Modifier.fillMaxWidth()) {
         Label("Backup")
-        Text("Medicines, history and events in one file.", style = MaterialTheme.typography.bodyMedium)
+        Text("Medicines, history, events and wheels in one file.", style = MaterialTheme.typography.bodyMedium)
         if (!context.store.damaged) InkButton("Export backup", { save.launch("arsenal-backup.json") })
         ImportButton()
     }

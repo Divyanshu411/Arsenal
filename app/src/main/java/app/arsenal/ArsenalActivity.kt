@@ -22,6 +22,7 @@ import app.arsenal.reminders.ui.EventsScreen
 import app.arsenal.reminders.ui.MedicineEditor
 import app.arsenal.reminders.ui.MedicineScreen
 import app.arsenal.ui.ToolsScreen
+import app.arsenal.wheel.WheelScreen
 import uk.akane.omni.ui.MainActivity
 
 sealed interface Screen {
@@ -29,6 +30,7 @@ sealed interface Screen {
     data object Medicine : Screen
     data object Events : Screen
     data object Tools : Screen
+    data object Wheel : Screen
     data class Editor(val medicineId: String?) : Screen
     data class EventEditor(val eventId: String?) : Screen
 
@@ -38,6 +40,7 @@ sealed interface Screen {
             Medicine -> "medicine"
             Events -> "events"
             Tools -> "tools"
+            Wheel -> "wheel"
             is Editor -> "editor:" + medicineId.orEmpty()
             is EventEditor -> "event:" + eventId.orEmpty()
         }
@@ -49,6 +52,7 @@ sealed interface Screen {
                 "medicine" -> Medicine
                 "events" -> Events
                 "tools" -> Tools
+                "wheel" -> Wheel
                 "editor" -> Editor(id)
                 "event" -> EventEditor(id)
                 else -> Home
@@ -91,7 +95,8 @@ class ArsenalActivity : ComponentActivity() {
                 Screen.Home -> HomeScreen(onOpen = open)
                 Screen.Medicine -> MedicineScreen(back, open)
                 Screen.Events -> EventsScreen(back, open)
-                Screen.Tools -> ToolsScreen(back, ::openTool)
+                Screen.Tools -> ToolsScreen(back, ::openTool, open)
+                Screen.Wheel -> WheelScreen()
                 is Screen.Editor -> MedicineEditor(screen.medicineId, back)
                 is Screen.EventEditor -> EventEditor(screen.eventId, back)
             }

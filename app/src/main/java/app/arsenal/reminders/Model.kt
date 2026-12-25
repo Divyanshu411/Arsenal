@@ -1,5 +1,6 @@
 package app.arsenal.reminders
 
+import app.arsenal.wheel.Wheel
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -89,6 +90,7 @@ data class AppData(
     val events: List<Event> = emptyList(),
     val log: List<DoseLog> = emptyList(),
     val snoozes: List<Snooze> = emptyList(),
+    val wheels: List<Wheel> = emptyList(),
     val lastFired: String? = null,
 )
 

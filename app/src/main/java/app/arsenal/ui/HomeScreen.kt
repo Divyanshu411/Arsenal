@@ -2,6 +2,8 @@ package app.arsenal.ui
 
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
@@ -39,16 +41,19 @@ import app.arsenal.store
 import java.time.format.DateTimeFormatter
 import uk.akane.omni.R
 
-private class Tool(val name: String, val line: String, val icon: Int)
+/** [screen] is one of ours; without it the tool is one of Omni's, known by its place in the list. */
+private class Tool(val name: String, val line: String, val icon: Int, val screen: Screen? = null)
 
 private val tools = listOf(
     Tool("Compass", "Which way is north.", R.drawable.ic_art_compass),
     Tool("Level", "Is it straight?", R.drawable.ic_art_level),
     Tool("Ruler", "Measure small things.", R.drawable.ic_art_ruler),
     Tool("Flashlight", "Light it up.", R.drawable.ic_art_flashlight),
+    Tool("Wheel", "Let fate pick.", R.drawable.ic_art_wheel, Screen.Wheel),
 )
 
 /** One tile for each group: medicine, events, tools. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(onOpen: (Screen) -> Unit) {
     val context = LocalContext.current
@@ -136,29 +141,38 @@ fun HomeScreen(onOpen: (Screen) -> Unit) {
         Panel(Modifier.fillMaxWidth(), color = colors.sky, onClick = { onOpen(Screen.Tools) }) {
             Label("Tools")
             Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                tools.forEach { ArtIcon(it.icon, 56.dp) }
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                tools.forEach { ArtIcon(it.icon, 44.dp) }
             }
             Spacer(Modifier.height(8.dp))
-            Text("Compass, level, ruler, flashlight.", style = type.bodyMedium, color = colors.ink)
+            Text(
+                tools.joinToString(", ") { it.name.lowercase() }.replaceFirstChar(Char::uppercase) + ".",
+                style = type.bodyMedium,
+                color = colors.ink,
+            )
         }
     }
 }
 
 @Composable
-fun ToolsScreen(onBack: () -> Unit, onTool: (Int) -> Unit) {
+fun ToolsScreen(onBack: () -> Unit, onTool: (Int) -> Unit, onOpen: (Screen) -> Unit) {
     val type = MaterialTheme.typography
     Page("Tools", onBack) {
         tools.chunked(2).forEachIndexed { row, pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(Arsenal.gap)) {
                 pair.forEachIndexed { column, tool ->
                     val id = row * 2 + column
-                    Panel(Modifier.weight(1f), onClick = { onTool(id) }) {
+                    Panel(Modifier.weight(1f), onClick = { tool.screen?.let(onOpen) ?: onTool(id) }) {
                         ArtIcon(tool.icon, 72.dp)
                         Text(tool.name, style = type.titleMedium)
                         Text(tool.line, style = type.bodyMedium, minLines = 2)
                     }
                 }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
