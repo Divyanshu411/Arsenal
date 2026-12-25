@@ -15,7 +15,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
-private const val DOSES = "doses"
+const val DOSES = "doses"
 private const val EVENTS = "events"
 private const val STOCK = "stock"
 
@@ -36,6 +36,10 @@ fun createChannels(context: Context) {
     )
 }
 
+private fun medicineTag(id: String) = "medicine:$id"
+private val DAMAGED_ID = "damaged".hashCode()
+private val UNSAVED_ID = "unsaved".hashCode()
+
 private fun doseId(dose: Dose) = "dose|${dose.medicineId}|${dose.due}".hashCode()
 
 private fun builder(context: Context, channel: String, title: String, text: String) =
@@ -45,17 +49,40 @@ private fun builder(context: Context, channel: String, title: String, text: Stri
         .setContentTitle(title)
         .setContentText(text)
         .setAutoCancel(true)
-        .setContentIntent(
-            PendingIntent.getActivity(
-                context, 0, Intent(context, ArsenalActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
-            ),
-        )
+        .setContentIntent(openApp(context))
 
-private fun post(context: Context, id: Int, notification: Notification.Builder) =
-    context.getSystemService(NotificationManager::class.java).notify(id, notification.build())
+/** Brings the running screen forward instead of opening a second copy of it. */
+fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
+    context, 0,
+    Intent(context, ArsenalActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+)
+
+/** [medicine] is the one the notice is about, so that deleting it can take the notice down. */
+private fun post(context: Context, id: Int, notification: Notification.Builder, medicine: String? = null) =
+    context.getSystemService(NotificationManager::class.java)
+        .notify(medicine?.let(::medicineTag), id, notification.build())
 
 fun cancelDoseNotification(context: Context, dose: Dose) =
-    context.getSystemService(NotificationManager::class.java).cancel(doseId(dose))
+    context.getSystemService(NotificationManager::class.java).cancel(medicineTag(dose.medicineId), doseId(dose))
+
+fun cancelMedicineNotifications(context: Context, medicineId: String) {
+    val manager = context.getSystemService(NotificationManager::class.java)
+    manager.activeNotifications
+        .filter { it.tag == medicineTag(medicineId) }
+        .forEach { manager.cancel(it.tag, it.id) }
+}
+
+fun announceDamaged(context: Context) {
+    val text = "The data file cannot be read. Open Arsenal and import a backup."
+    post(context, DAMAGED_ID, builder(context, DOSES, "Reminders are off", text).setOnlyAlertOnce(true))
+}
+
+fun announceUnsaved(context: Context) {
+    val text = "Free some space on the phone, then try again."
+    post(context, UNSAVED_ID, builder(context, DOSES, "Arsenal could not save", text).setOnlyAlertOnce(true))
+}
 
 private fun action(context: Context, dose: Dose, action: String, label: String): Notification.Action {
     val intent = Intent(context, ActionReceiver::class.java)
@@ -95,6 +122,7 @@ fun announce(context: Context, data: AppData, due: Due) {
                     .addAction(action(context, due.dose, ACTION_TAKEN, "Taken"))
                     .addAction(action(context, due.dose, ACTION_SKIP, "Skip"))
                     .addAction(action(context, due.dose, ACTION_SNOOZE, "Snooze 10 min")),
+                m.id,
             )
         }
 
@@ -114,11 +142,11 @@ fun announce(context: Context, data: AppData, due: Due) {
                 left == 0L -> "Expires today"
                 else -> "Expires in $left days"
             }
-            post(context, "expiry|${m.id}".hashCode(), builder(context, STOCK, m.name, text))
+            post(context, "expiry|${m.id}".hashCode(), builder(context, STOCK, m.name, text), m.id)
         }
     }
 }
 
 fun announceLowStock(context: Context, m: Medicine) {
-    post(context, "stock|${m.id}".hashCode(), builder(context, STOCK, m.name, "Low stock: ${m.stock} ${if (m.stock == 1) m.form.one else m.form.many} left"))
+    post(context, "stock|${m.id}".hashCode(), builder(context, STOCK, m.name, "Low stock: ${m.stock} ${if (m.stock == 1) m.form.one else m.form.many} left"), m.id)
 }

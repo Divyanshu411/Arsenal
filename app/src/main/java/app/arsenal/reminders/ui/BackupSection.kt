@@ -63,9 +63,9 @@ fun ImportButton() {
                 chosen = null
                 context.getSystemService(NotificationManager::class.java).cancelAll()
                 // Start announcing from now, not from when the backup was made.
-                context.store.replace(backup.copy(lastFired = LocalDateTime.now().toString()))
+                val saved = context.store.replace(backup.copy(lastFired = LocalDateTime.now().toString()))
                 reschedule(context)
-                say(context, "Backup imported")
+                say(context, if (saved) "Backup imported" else "Could not save the backup on this phone")
             },
             onDismiss = { chosen = null },
         ) {

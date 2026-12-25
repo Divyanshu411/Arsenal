@@ -98,6 +98,9 @@ fun MedicineEditor(medicineId: String?, onBack: () -> Unit) {
             remind && ints(times).isEmpty() -> "Add at least one reminder time."
             remind && rule is Repeat.Weekdays && rule.days.isEmpty() -> "Choose at least one weekday."
             remind && rule is Repeat.EveryDays && rule.n < 1 -> "Days between doses must be at least 1."
+            // A course that has already ended can still be edited; only a newly picked past day is refused.
+            remind && end != schedule?.end && end?.let { LocalDate.parse(it) < LocalDate.now() } == true ->
+                "The last day is in the past, so no reminder would ring."
             else -> null
         }
         if (error != null) return

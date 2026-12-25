@@ -4,6 +4,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
@@ -23,23 +25,35 @@ class Store(private val file: File) {
         return loaded ?: AppData()
     }
 
+    /** False when the change could not be saved; it is then not applied. */
     @Synchronized
-    fun update(f: (AppData) -> AppData) {
-        if (damaged) return
-        write(f(state.value))
+    fun update(f: (AppData) -> AppData): Boolean {
+        if (damaged) return false
+        return write(f(state.value))
     }
 
     /** For a confirmed import, which may replace a damaged file. */
     @Synchronized
-    fun replace(next: AppData) {
-        write(next)
+    fun replace(next: AppData): Boolean {
+        if (!write(next)) return false
         damaged = false
+        return true
     }
 
-    private fun write(next: AppData) {
+    private fun write(next: AppData): Boolean {
         val temp = File(file.path + ".tmp")
-        temp.writeText(encode(next))
-        Files.move(temp.toPath(), file.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+        try {
+            // Forced to disk before it takes the old file's place.
+            FileOutputStream(temp).use {
+                it.write(encode(next).toByteArray())
+                it.fd.sync()
+            }
+            Files.move(temp.toPath(), file.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+        } catch (e: IOException) {
+            temp.delete()
+            return false
+        }
         state.value = next
+        return true
     }
 }

@@ -22,6 +22,7 @@ import app.arsenal.reminders.DoseStatus
 import app.arsenal.reminders.TodayState
 import app.arsenal.reminders.markDose
 import app.arsenal.reminders.doseLine
+import app.arsenal.reminders.history
 import app.arsenal.reminders.edit
 import app.arsenal.reminders.unmark
 import app.arsenal.reminders.streak
@@ -34,7 +35,6 @@ import app.arsenal.ui.Label
 import app.arsenal.ui.Panel
 import app.arsenal.ui.Stamp
 import kotlinx.coroutines.delay
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -125,25 +125,20 @@ fun TodayTab(data: AppData, onOpen: (Screen) -> Unit) {
 @Composable
 fun HistoryTab(data: AppData) {
     val context = LocalContext.current
-    val oldest = LocalDate.now().minusDays(app.arsenal.reminders.HISTORY_DAYS)
-    val days = data.log
-        .map { LocalDateTime.parse(it.due) to it }
-        .filter { it.first.toLocalDate() >= oldest }
-        .sortedByDescending { it.first }
-        .groupBy { it.first.toLocalDate() }
+    val days = history(data, rememberNow()).groupBy { it.first.due.toLocalDate() }
 
     if (days.isEmpty()) {
         Panel(Modifier.fillMaxWidth()) {
-            Text("Doses you mark as taken or skipped show here for 30 days.", style = MaterialTheme.typography.bodyLarge)
+            Text("Taken, skipped and missed doses show here for 30 days.", style = MaterialTheme.typography.bodyLarge)
         }
     }
     days.forEach { (day, entries) ->
         Panel(Modifier.fillMaxWidth()) {
             Label(day.format(DateTimeFormatter.ofPattern("EEEE · d MMMM")))
-            entries.forEach { (due, log) ->
-                val name = data.medicines.firstOrNull { it.id == log.medicineId }?.name ?: "Deleted medicine"
-                Text("${timeText(context, due.toLocalTime())}  $name", style = MaterialTheme.typography.bodyLarge)
-                stateStamp(if (log.status == DoseStatus.TAKEN) TodayState.TAKEN else TodayState.SKIPPED)
+            entries.forEach { (dose, state) ->
+                val name = data.medicines.firstOrNull { it.id == dose.medicineId }?.name ?: "Deleted medicine"
+                Text("${timeText(context, dose.due.toLocalTime())}  $name", style = MaterialTheme.typography.bodyLarge)
+                stateStamp(state)
             }
         }
     }

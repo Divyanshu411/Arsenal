@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
+import app.arsenal.reminders.DOSES
 import app.arsenal.ui.Arsenal
 import app.arsenal.ui.InkButton
 import app.arsenal.ui.Panel
@@ -49,23 +50,32 @@ fun NotificationGate() {
     }
     // Read again after the dialog and after returning from settings.
     val focused = LocalWindowInfo.current.isWindowFocused
-    val enabled = remember(focused, answers) {
-        context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+    val manager = context.getSystemService(NotificationManager::class.java)
+    val enabled = remember(focused, answers) { manager.areNotificationsEnabled() }
+    val dosesBlocked = remember(focused, answers) {
+        manager.getNotificationChannel(DOSES)?.importance == NotificationManager.IMPORTANCE_NONE
     }
-    if (!enabled) {
+    if (!enabled || dosesBlocked) {
         Panel(Modifier.fillMaxWidth(), color = Arsenal.colors.red) {
             Text(
-                "Notifications are off, so reminders will not appear.",
+                if (!enabled) {
+                    "Notifications are off, so reminders will not appear."
+                } else {
+                    "Medicine dose notifications are blocked, so doses will not appear."
+                },
                 style = MaterialTheme.typography.titleMedium,
                 color = Arsenal.colors.ink,
             )
             InkButton(
                 "Open settings",
                 {
-                    context.startActivity(
+                    val screen = if (!enabled) {
                         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
-                    )
+                    } else {
+                        Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_CHANNEL_ID, DOSES)
+                    }
+                    context.startActivity(screen.putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
                 },
                 color = Arsenal.colors.surface,
             )

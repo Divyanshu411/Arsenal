@@ -113,5 +113,10 @@ fun catchUp(data: AppData, lastFired: LocalDateTime?, now: LocalDateTime): List<
     return (doses + others).sortedBy { it.at }
 }
 
-fun nextAlarm(data: AppData, now: LocalDateTime): LocalDateTime? =
-    dueBetween(data, now, now.plusDays(LOOK_AHEAD_DAYS)).firstOrNull()?.at
+fun nextAlarm(data: AppData, now: LocalDateTime): LocalDateTime? {
+    val end = now.plusDays(LOOK_AHEAD_DAYS)
+    dueBetween(data, now, end).firstOrNull()?.let { return it.at }
+    // Something may lie further off than the search reaches: wake then and look again.
+    val more = data.events.isNotEmpty() || data.medicines.any { it.schedule != null || it.expiry != null }
+    return end.takeIf { more }
+}

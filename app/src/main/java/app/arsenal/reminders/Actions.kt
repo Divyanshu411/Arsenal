@@ -97,18 +97,30 @@ private const val CARRY_OVER_HOURS = 12L
 fun today(data: AppData, now: LocalDateTime): List<Pair<Dose, TodayState>> {
     val lastNight = dosesOn(data, now.toLocalDate().minusDays(1))
         .filter { it.due >= now.minusHours(CARRY_OVER_HOURS) }
-    return (lastNight + dosesOn(data, now.toLocalDate())).map { dose ->
-        val log = data.log.firstOrNull { it.isFor(dose) }
-        val snoozedTo = data.snoozes.firstOrNull { it.isFor(dose) }?.let { LocalDateTime.parse(it.until) }
-        dose to when {
-            log?.status == DoseStatus.TAKEN -> TodayState.TAKEN
-            log?.status == DoseStatus.SKIPPED -> TodayState.SKIPPED
-            now < (snoozedTo ?: dose.due) -> TodayState.UPCOMING
-            now > dose.due.plusHours(MISSED_AFTER_HOURS) -> TodayState.MISSED
-            else -> TodayState.DUE
-        }
+    return (lastNight + dosesOn(data, now.toLocalDate())).map { it to stateOf(data, it, now) }
+}
+
+private fun stateOf(data: AppData, dose: Dose, now: LocalDateTime): TodayState {
+    val log = data.log.firstOrNull { it.isFor(dose) }
+    val snoozedTo = data.snoozes.firstOrNull { it.isFor(dose) }?.let { LocalDateTime.parse(it.until) }
+    // A snoozed dose counts from when it rings again.
+    val ringsAt = snoozedTo ?: dose.due
+    return when {
+        log?.status == DoseStatus.TAKEN -> TodayState.TAKEN
+        log?.status == DoseStatus.SKIPPED -> TodayState.SKIPPED
+        now < ringsAt -> TodayState.UPCOMING
+        now > ringsAt.plusHours(MISSED_AFTER_HOURS) -> TodayState.MISSED
+        else -> TodayState.DUE
     }
 }
+
+/** Every dose of the last [HISTORY_DAYS] days that was marked or missed, newest first. */
+fun history(data: AppData, now: LocalDateTime): List<Pair<Dose, TodayState>> =
+    (0L..HISTORY_DAYS)
+        .flatMap { dosesOn(data, now.toLocalDate().minusDays(it)) }
+        .map { it to stateOf(data, it, now) }
+        .filter { it.second == TodayState.TAKEN || it.second == TodayState.SKIPPED || it.second == TodayState.MISSED }
+        .sortedByDescending { it.first.due }
 
 /** The dose to show on the home tile: due now, else missed, else the next one. */
 fun nextDose(doses: List<Pair<Dose, TodayState>>): Pair<Dose, TodayState>? =

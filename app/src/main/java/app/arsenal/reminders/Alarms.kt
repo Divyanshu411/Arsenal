@@ -5,7 +5,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import app.arsenal.ArsenalActivity
 import app.arsenal.store
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -21,10 +20,7 @@ fun reschedule(context: Context, now: LocalDateTime = LocalDateTime.now()) {
     val next = nextAlarm(context.store.data.value, now) ?: return
     val millis = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
-        val show = PendingIntent.getActivity(
-            context, 0, Intent(context, ArsenalActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
-        )
-        alarms.setAlarmClock(AlarmManager.AlarmClockInfo(millis, show), alarm)
+        alarms.setAlarmClock(AlarmManager.AlarmClockInfo(millis, openApp(context)), alarm)
     } else {
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, alarm)
     }
@@ -33,34 +29,41 @@ fun reschedule(context: Context, now: LocalDateTime = LocalDateTime.now()) {
 /** Announces everything that became due since the last time, then sets the next alarm. */
 fun fire(context: Context) {
     val store = context.store
+    // Nothing is known about what is due, so say so rather than go quiet.
+    if (store.damaged) return announceDamaged(context)
     val now = LocalDateTime.now()
     val data = store.data.value
     catchUp(data, data.lastFired?.let(LocalDateTime::parse), now).forEach { announce(context, data, it) }
-    store.update { it.copy(lastFired = now.toString()) }
+    if (!store.update { it.copy(lastFired = now.toString()) }) announceUnsaved(context)
     reschedule(context, now)
 }
 
 /**
  * Every user change goes through here. Firing first moves lastFired to now, so something added
- * with a time already past is not announced as if it had been missed.
+ * with a time already past is not announced as if it had been missed. False when not saved.
  */
-fun edit(context: Context, change: (AppData) -> AppData) {
+fun edit(context: Context, change: (AppData) -> AppData): Boolean {
     fire(context)
-    context.store.update(change)
+    val store = context.store
+    val before = store.data.value.medicines.map { it.id }.toSet()
+    val saved = store.update(change)
+    if (!saved && !store.damaged) announceUnsaved(context)
+    (before - store.data.value.medicines.map { it.id }.toSet()).forEach { cancelMedicineNotifications(context, it) }
     reschedule(context)
+    return saved
 }
 
 /** Taken or Skip, from a notification or from a screen. */
 fun markDose(context: Context, dose: Dose, status: DoseStatus) {
     fun medicine() = context.store.data.value.medicines.firstOrNull { it.id == dose.medicineId }
     val wasLow = medicine()?.let(::isLow) ?: false
-    edit(context) { record(it, dose, status, LocalDateTime.now()) }
+    // Unsaved: the reminder stays up.
+    if (!edit(context) { record(it, dose, status, LocalDateTime.now()) }) return
     cancelDoseNotification(context, dose)
     val after = medicine()
     if (status == DoseStatus.TAKEN && !wasLow && after != null && isLow(after)) announceLowStock(context, after)
 }
 
 fun snoozeDose(context: Context, dose: Dose) {
-    edit(context) { snooze(it, dose, LocalDateTime.now()) }
-    cancelDoseNotification(context, dose)
+    if (edit(context) { snooze(it, dose, LocalDateTime.now()) }) cancelDoseNotification(context, dose)
 }
