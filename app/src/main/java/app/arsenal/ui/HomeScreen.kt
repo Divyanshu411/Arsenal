@@ -1,15 +1,21 @@
 package app.arsenal.ui
 
+import android.content.Context
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,15 +23,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.arsenal.Screen
+import app.arsenal.reminders.AppData
 import app.arsenal.reminders.DoseStatus
 import app.arsenal.reminders.TodayState
 import app.arsenal.reminders.markDose
@@ -38,142 +50,202 @@ import app.arsenal.reminders.ui.rememberNow
 import app.arsenal.reminders.ui.stateStamp
 import app.arsenal.reminders.ui.timeText
 import app.arsenal.store
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyGridState
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import uk.akane.omni.R
 
-/** [screen] is one of ours; without it the tool is one of Omni's, known by its place in the list. */
-private class Tool(val name: String, val line: String, val icon: Int, val screen: Screen? = null)
-
-private val tools = listOf(
-    Tool("Compass", "Which way is north.", R.drawable.ic_art_compass),
-    Tool("Level", "Is it straight?", R.drawable.ic_art_level),
-    Tool("Ruler", "Measure small things.", R.drawable.ic_art_ruler),
-    Tool("Flashlight", "Light it up.", R.drawable.ic_art_flashlight),
-    Tool("Wheel", "Let fate pick.", R.drawable.ic_art_wheel, Screen.Wheel),
+/** A tool: ours has a [screen]; Omni's are known by their place in its own list, [omni]. */
+private class Tool(
+    val id: String,
+    val name: String,
+    val line: String,
+    val icon: Int,
+    val screen: Screen? = null,
+    val omni: Int = -1,
 )
 
-/** One tile for each group: medicine, events, tools. */
-@OptIn(ExperimentalLayoutApi::class)
+private val tools = listOf(
+    Tool("compass", "Compass", "Which way is north.", R.drawable.ic_art_compass, omni = 0),
+    Tool("level", "Level", "Is it straight?", R.drawable.ic_art_level, omni = 1),
+    Tool("ruler", "Ruler", "Measure small things.", R.drawable.ic_art_ruler, omni = 2),
+    Tool("flashlight", "Flashlight", "Light it up.", R.drawable.ic_art_flashlight, omni = 3),
+    Tool("wheel", "Wheel", "Let fate pick.", R.drawable.ic_art_wheel, Screen.Wheel),
+)
+
+private val TILE_HEIGHT = 176.dp
+
+/** Every tool as a tile in one grid; holding a tile picks it up to move it. */
 @Composable
-fun HomeScreen(onOpen: (Screen) -> Unit) {
+fun HomeScreen(onOpen: (Screen) -> Unit, onTool: (Int) -> Unit) {
     val context = LocalContext.current
     val data by context.store.data.collectAsState()
     val now = rememberNow()
     val colors = Arsenal.colors
     val type = MaterialTheme.typography
+    val haptics = LocalHapticFeedback.current
 
-    Page {
-        Text(
-            buildAnnotatedString {
-                append("ARSENAL")
-                withStyle(SpanStyle(color = colors.red)) { append("✳") }
-            },
-            style = type.titleLarge,
-            color = colors.ink,
-        )
-        HorizontalDivider(thickness = 3.dp, color = colors.ink)
+    val prefs = remember { context.getSharedPreferences("home", Context.MODE_PRIVATE) }
+    var order by remember {
+        val all = listOf("medicine", "events") + tools.map { it.id }
+        mutableStateOf(arranged(prefs.getString("order", null)?.split(',').orEmpty(), all))
+    }
+    val grid = rememberLazyGridState()
+    val reorder = rememberReorderableLazyGridState(grid) { from, to ->
+        order = moved(order, from.key as String, to.key as String)
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
+    // A damaged file is never written over, so anything added now would be lost.
+    val shown = order.filterNot { context.store.damaged && (it == "medicine" || it == "events") }
 
-        if (context.store.damaged) {
-            Panel(Modifier.fillMaxWidth(), color = colors.red) {
-                Text("The data file cannot be read.", style = type.titleMedium, color = colors.ink)
-                Text("It has been left untouched. Import a backup to carry on.", style = type.bodyMedium, color = colors.ink)
-                ImportButton()
-            }
-        }
+    LazyVerticalGrid(
+        GridCells.Fixed(2),
+        Modifier.fillMaxSize().paper().safeDrawingPadding(),
+        state = grid,
+        contentPadding = PaddingValues(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(Arsenal.gap),
+        verticalArrangement = Arrangement.spacedBy(Arsenal.gap),
+    ) {
+        item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
+            Column(verticalArrangement = Arrangement.spacedBy(Arsenal.gap)) {
+                Text(
+                    buildAnnotatedString {
+                        append("ARSENAL")
+                        withStyle(SpanStyle(color = colors.red)) { append("✳") }
+                    },
+                    style = type.titleLarge,
+                    color = colors.ink,
+                )
+                HorizontalDivider(thickness = 3.dp, color = colors.ink)
 
-        Panel(Modifier.fillMaxWidth(), color = colors.yellow) {
-            Label(now.format(DateTimeFormatter.ofPattern("EEEE · d MMMM")))
-            Spacer(Modifier.height(10.dp))
-            Text("Make today\ncount.", style = type.headlineLarge, color = colors.ink)
-        }
-
-        // Two rows: medicine and events, then the tools.
-        // A damaged file is never written over, so anything added now would be lost.
-        if (!context.store.damaged) {
-            Row(
-                Modifier.height(IntrinsicSize.Max),
-                horizontalArrangement = Arrangement.spacedBy(Arsenal.gap),
-            ) {
-                val next = nextDose(today(data, now))
-                val medicine = next?.let { n -> data.medicines.firstOrNull { it.id == n.first.medicineId } }
-                var marked by remember { mutableLongStateOf(0L) }
-                Panel(
-                    Modifier.weight(1f).fillMaxHeight(),
-                    color = colors.leaf,
-                    onClick = { onOpen(Screen.Medicine) },
-                ) {
-                    ArtIcon(R.drawable.ic_art_medicine, 72.dp)
-                    Label("Medicine")
-                    if (next != null && medicine != null) {
-                        Text(medicine.name, style = type.titleMedium, color = colors.ink)
-                        Text(timeText(context, next.first.due.toLocalTime()), style = type.bodyMedium, color = colors.ink)
-                        stateStamp(next.second)
-                        if (next.second != TodayState.UPCOMING) {
-                            Spacer(Modifier.height(8.dp))
-                            InkButton("Taken", {
-                                // The tile moves on to the next dose; a double tap must not mark that too.
-                                if (SystemClock.uptimeMillis() - marked > 1000) {
-                                    marked = SystemClock.uptimeMillis()
-                                    markDose(context, next.first, DoseStatus.TAKEN)
-                                }
-                            })
-                        }
-                    } else {
-                        Text("Nothing due", style = type.titleMedium, color = colors.ink)
-                        Text("Doses, list, history.", style = type.bodyMedium, color = colors.ink)
+                if (context.store.damaged) {
+                    Panel(Modifier.fillMaxWidth(), color = colors.red) {
+                        Text("The data file cannot be read.", style = type.titleMedium, color = colors.ink)
+                        Text("It has been left untouched. Import a backup to carry on.", style = type.bodyMedium, color = colors.ink)
+                        ImportButton()
                     }
                 }
 
-                val event = upcoming(data, now.toLocalDate()).firstOrNull { it.second != null }
-                Panel(Modifier.weight(1f).fillMaxHeight(), onClick = { onOpen(Screen.Events) }) {
-                    ArtIcon(event?.let { eventIcon(it.first.icon) } ?: R.drawable.ic_art_events, 72.dp)
-                    Label("Events")
-                    Text(event?.first?.title ?: "Nothing coming up", style = type.titleMedium, color = colors.ink)
-                    Text(
-                        if (event != null) daysLeftText(event.second) else "Birthdays, trips.",
-                        style = type.bodyMedium,
-                        color = colors.ink,
-                    )
+                Panel(Modifier.fillMaxWidth(), color = colors.yellow) {
+                    Label(now.format(DateTimeFormatter.ofPattern("EEEE · d MMMM")))
+                    Spacer(Modifier.height(10.dp))
+                    Text("Make today\ncount.", style = type.headlineLarge, color = colors.ink)
                 }
             }
         }
 
-        Panel(Modifier.fillMaxWidth(), color = colors.sky, onClick = { onOpen(Screen.Tools) }) {
-            Label("Tools")
-            Spacer(Modifier.height(8.dp))
-            FlowRow(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                tools.forEach { ArtIcon(it.icon, 44.dp) }
+        items(shown, key = { it }) { id ->
+            ReorderableItem(reorder, key = id) { dragging ->
+                val tile = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        val scale = if (dragging) 1.05f else 1f
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                // Inside the tile's click, so that letting go after a hold does not also open it.
+                val hold = Modifier.longPressDraggableHandle(
+                    onDragStarted = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
+                    onDragStopped = { prefs.edit().putString("order", order.joinToString(",")).apply() },
+                )
+                when (id) {
+                    "medicine" -> MedicineTile(data, now, tile, hold) { onOpen(Screen.Medicine) }
+                    "events" -> EventsTile(data, now, tile, hold) { onOpen(Screen.Events) }
+                    else -> tools.first { it.id == id }.let { tool ->
+                        Panel(
+                            tile,
+                            onClick = { tool.screen?.let(onOpen) ?: onTool(tool.omni) },
+                            inner = hold.fillMaxWidth().heightIn(min = TILE_HEIGHT),
+                        ) {
+                            ArtIcon(tool.icon, 72.dp)
+                            Spacer(Modifier.height(8.dp))
+                            Text(tool.name, style = type.titleMedium, color = colors.ink)
+                            Text(tool.line, style = type.bodyMedium, color = colors.ink)
+                        }
+                    }
+                }
             }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                tools.joinToString(", ") { it.name.lowercase() }.replaceFirstChar(Char::uppercase) + ".",
-                style = type.bodyMedium,
-                color = colors.ink,
-            )
+        }
+
+        item(key = "hint", span = { GridItemSpan(maxLineSpan) }) {
+            Label("Hold a tile to move it")
         }
     }
 }
 
 @Composable
-fun ToolsScreen(onBack: () -> Unit, onTool: (Int) -> Unit, onOpen: (Screen) -> Unit) {
+private fun MedicineTile(
+    data: AppData,
+    now: LocalDateTime,
+    modifier: Modifier,
+    hold: Modifier,
+    onClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val colors = Arsenal.colors
     val type = MaterialTheme.typography
-    Page("Tools", onBack) {
-        tools.chunked(2).forEachIndexed { row, pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Arsenal.gap)) {
-                pair.forEachIndexed { column, tool ->
-                    val id = row * 2 + column
-                    Panel(Modifier.weight(1f), onClick = { tool.screen?.let(onOpen) ?: onTool(id) }) {
-                        ArtIcon(tool.icon, 72.dp)
-                        Text(tool.name, style = type.titleMedium)
-                        Text(tool.line, style = type.bodyMedium, minLines = 2)
+    val next = nextDose(today(data, now))
+    val medicine = next?.let { n -> data.medicines.firstOrNull { it.id == n.first.medicineId } }
+    var marked by remember { mutableLongStateOf(0L) }
+    Panel(
+        modifier,
+        color = colors.leaf,
+        onClick = onClick,
+        inner = hold.fillMaxWidth().heightIn(min = TILE_HEIGHT),
+    ) {
+        val due = next != null && medicine != null && next.second != TodayState.UPCOMING
+        // A due dose needs the room for its button more than the picture does.
+        if (!due) ArtIcon(R.drawable.ic_art_medicine, 72.dp)
+        Label("Medicine")
+        if (next != null && medicine != null) {
+            Text(medicine.name, style = type.titleMedium, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(timeText(context, next.first.due.toLocalTime()), style = type.bodyMedium, color = colors.ink)
+            stateStamp(next.second)
+            if (due) {
+                Spacer(Modifier.height(8.dp))
+                InkButton("Taken", {
+                    // The tile moves on to the next dose; a double tap must not mark that too.
+                    if (SystemClock.uptimeMillis() - marked > 1000) {
+                        marked = SystemClock.uptimeMillis()
+                        markDose(context, next.first, DoseStatus.TAKEN)
                     }
-                }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                })
             }
+        } else {
+            Text("Nothing due", style = type.titleMedium, color = colors.ink)
+            Text("Doses, list, history.", style = type.bodyMedium, color = colors.ink)
         }
+    }
+}
+
+@Composable
+private fun EventsTile(
+    data: AppData,
+    now: LocalDateTime,
+    modifier: Modifier,
+    hold: Modifier,
+    onClick: () -> Unit,
+) {
+    val colors = Arsenal.colors
+    val type = MaterialTheme.typography
+    val event = upcoming(data, now.toLocalDate()).firstOrNull { it.second != null }
+    Panel(
+        modifier,
+        color = colors.sky,
+        onClick = onClick,
+        inner = hold.fillMaxWidth().heightIn(min = TILE_HEIGHT),
+    ) {
+        ArtIcon(event?.let { eventIcon(it.first.icon) } ?: R.drawable.ic_art_events, 72.dp)
+        Label("Events")
+        Text(
+            event?.first?.title ?: "Nothing coming up",
+            style = type.titleMedium, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            if (event != null) daysLeftText(event.second) else "Birthdays, trips.",
+            style = type.bodyMedium,
+            color = colors.ink,
+        )
     }
 }

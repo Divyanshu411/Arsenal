@@ -21,7 +21,6 @@ import app.arsenal.reminders.ui.EventEditor
 import app.arsenal.reminders.ui.EventsScreen
 import app.arsenal.reminders.ui.MedicineEditor
 import app.arsenal.reminders.ui.MedicineScreen
-import app.arsenal.ui.ToolsScreen
 import app.arsenal.wheel.WheelScreen
 import uk.akane.omni.ui.MainActivity
 
@@ -29,7 +28,6 @@ sealed interface Screen {
     data object Home : Screen
     data object Medicine : Screen
     data object Events : Screen
-    data object Tools : Screen
     data object Wheel : Screen
     data class Editor(val medicineId: String?) : Screen
     data class EventEditor(val eventId: String?) : Screen
@@ -39,7 +37,6 @@ sealed interface Screen {
             Home -> "home"
             Medicine -> "medicine"
             Events -> "events"
-            Tools -> "tools"
             Wheel -> "wheel"
             is Editor -> "editor:" + medicineId.orEmpty()
             is EventEditor -> "event:" + eventId.orEmpty()
@@ -51,7 +48,6 @@ sealed interface Screen {
             return when (key.substringBefore(':')) {
                 "medicine" -> Medicine
                 "events" -> Events
-                "tools" -> Tools
                 "wheel" -> Wheel
                 "editor" -> Editor(id)
                 "event" -> EventEditor(id)
@@ -92,10 +88,9 @@ class ArsenalActivity : ComponentActivity() {
         val key = stack.lastIndex.toString() + stack.last()
         states.SaveableStateProvider(key) {
             when (val screen = Screen.of(stack.last())) {
-                Screen.Home -> HomeScreen(onOpen = open)
+                Screen.Home -> HomeScreen(open, ::openTool)
                 Screen.Medicine -> MedicineScreen(back, open)
                 Screen.Events -> EventsScreen(back, open)
-                Screen.Tools -> ToolsScreen(back, ::openTool, open)
                 Screen.Wheel -> WheelScreen()
                 is Screen.Editor -> MedicineEditor(screen.medicineId, back)
                 is Screen.EventEditor -> EventEditor(screen.eventId, back)
