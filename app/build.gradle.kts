@@ -17,6 +17,7 @@ android {
     buildFeatures {
         buildConfig = true
         compose = true
+        dataBinding = true // generates the BR classes LibreTorrent's layouts need
     }
 
     defaultConfig {
@@ -100,6 +101,7 @@ dependencies {
     implementation(libs.reorderable)
     implementation(project(":design"))
     implementation(project(":scanner"))
+    implementation(project(":torrent"))
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

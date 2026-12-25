@@ -219,14 +219,14 @@ class FlashlightFragment : BaseFragment() {
             ColorStateList.valueOf(
                 MaterialColors.getColor(
                     flashlightSlider,
-                    com.google.android.material.R.attr.colorError
+                    androidx.appcompat.R.attr.colorError
                 )
             )
         flashlightSlider.trackActiveTintList =
             ColorStateList.valueOf(
                 MaterialColors.getColor(
                     flashlightSlider,
-                    com.google.android.material.R.attr.colorError
+                    androidx.appcompat.R.attr.colorError
                 )
             )
     }
@@ -236,14 +236,14 @@ class FlashlightFragment : BaseFragment() {
             ColorStateList.valueOf(
                 MaterialColors.getColor(
                     flashlightSlider,
-                    com.google.android.material.R.attr.colorPrimary
+                    androidx.appcompat.R.attr.colorPrimary
                 )
             )
         flashlightSlider.trackActiveTintList =
             ColorStateList.valueOf(
                 MaterialColors.getColor(
                     flashlightSlider,
-                    com.google.android.material.R.attr.colorPrimary
+                    androidx.appcompat.R.attr.colorPrimary
                 )
             )
     }

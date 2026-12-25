@@ -12,13 +12,15 @@ Plans 1 and 2 are built on branch `arsenal` (local git, never push). Tested on t
 - Password generator (from KeePassDX); passphrases removed at the user's request.
 - Medicine tabs: Today, Storage, History. Storage replaced "Medicines": purpose, expiry, packets; "Mark finished" hides it in a greyed list and stops its reminders; Restore brings it back. Forms include sachet.
 - Scanner: FairScan 2.5.0 in modules `scanner/` and `imageprocessing/`, wears Arsenal's look (theme and controls from module `design/`), light only.
-- AGP 9.5, Kotlin 2.4, compileSdk 37. Release APK about 26.5 MB (4 MB without the scanner).
+- Torrent: LibreTorrent 4.1.1 in module `torrent/`, keeps its own look (user's choice), light only, so its theme setting does nothing. Its crash reporter and launcher entry were removed; `TorrentApp.init` runs from `ArsenalApp`. It opens magnet links and `.torrent` files.
+- AGP 9.5, Kotlin 2.4, compileSdk 37. Release APK about 36 MB (4 MB without the scanner and torrent).
 
 ## Pointers
 - Spec: `docs/superpowers/specs/2026-12-25-arsenal-design.md`
 - Plans: `docs/superpowers/plans/`
 - Look: `MANGA_DESIGN_GUIDE.md`, `manga-design-reference.html` / `.png`
 - APK: `app/build/outputs/apk/release/app-release.apk` (arm64 only)
+- LibreTorrent source: https://github.com/proninyaroslav/libretorrent at 0dffe56
 - FairScan source: https://github.com/pynicolas/FairScan at a6f0a07
 
 ## Environment
@@ -32,6 +34,7 @@ Plans 1 and 2 are built on branch `arsenal` (local git, never push). Tested on t
 2. Set Arsenal to "Never sleeping apps" in Samsung battery settings.
 
 ## Not verified
+- Torrent: a real download (only the list, settings and the Add torrent screen for a made-up magnet were tried), background downloading, RSS.
 - Home medicine tile with a dose due (restyled, not seen on screen).
 - Scanner: OCR, save and share since the restyle (capture, corners, export and settings screens were tried on the emulator).
 - Password copy: that the clipboard preview hides it.

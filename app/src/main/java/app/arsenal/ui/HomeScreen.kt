@@ -78,6 +78,7 @@ private val tools = listOf(
     Tool("wheel", "Wheel", R.drawable.ic_art_wheel, Screen.Wheel),
     Tool("password", "Password", R.drawable.ic_art_password, Screen.Password),
     Tool("scanner", "Scanner", R.drawable.ic_art_scanner, activity = org.fairscan.app.MainActivity::class.java),
+    Tool("torrent", "Torrent", R.drawable.ic_art_torrent, activity = org.proninyaroslav.libretorrent.MainActivity::class.java),
 )
 
 private val TILE_HEIGHT = 160.dp

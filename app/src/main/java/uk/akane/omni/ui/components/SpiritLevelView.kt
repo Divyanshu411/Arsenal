@@ -62,7 +62,7 @@ class SpiritLevelView @JvmOverloads constructor(
     private val roundCorner = 16f.dpToPx(context)
 
     init {
-        colorPrimary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary)
+        colorPrimary = MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary)
         colorOnPrimary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnPrimary)
         colorTertiary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorTertiary)
         colorOnTertiary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnTertiary)

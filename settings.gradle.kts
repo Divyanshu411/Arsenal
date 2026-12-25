@@ -24,5 +24,6 @@ rootProject.name = "Arsenal"
 include(":app")
 include(":design")
 include(":scanner")
+include(":torrent")
 include(":imageprocessing")
  

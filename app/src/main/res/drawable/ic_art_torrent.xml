@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A horseshoe magnet pulling a download in. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="@color/arsenal_red"
+        android:pathData="M8,6H18V23A6,6 0,0 0,30 23V6H40V23A16,16 0,0 1,8 23Z"
+        android:strokeColor="@color/arsenal_ink"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.5" />
+    <path
+        android:fillColor="@color/arsenal_surface"
+        android:pathData="M8,6H18V14H8ZM30,6H40V14H30Z"
+        android:strokeColor="@color/arsenal_ink"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.5" />
+    <path
+        android:pathData="M24,6V20M19,15.5L24,20.5L29,15.5"
+        android:strokeColor="@color/arsenal_ink"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.5" />
+</vector>
