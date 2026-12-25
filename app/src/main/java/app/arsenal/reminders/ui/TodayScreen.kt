@@ -1,5 +1,6 @@
 package app.arsenal.reminders.ui
 
+import app.arsenal.design.R as DesignR
 import uk.akane.omni.R
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
@@ -92,13 +93,13 @@ fun TodayTab(data: AppData, onOpen: (Screen) -> Unit) {
             stateStamp(state)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (state != TodayState.TAKEN) {
-                    InkButton("Taken", { once { markDose(context, dose, DoseStatus.TAKEN) } }, icon = R.drawable.ic_ui_check)
+                    InkButton("Taken", { once { markDose(context, dose, DoseStatus.TAKEN) } }, icon = DesignR.drawable.ic_ui_check)
                 }
                 if (state != TodayState.SKIPPED) {
-                    InkButton("Skip", { once { markDose(context, dose, DoseStatus.SKIPPED) } }, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_skip)
+                    InkButton("Skip", { once { markDose(context, dose, DoseStatus.SKIPPED) } }, color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_skip)
                 }
                 if (state == TodayState.TAKEN || state == TodayState.SKIPPED) {
-                    InkButton("Undo", { once { edit(context) { unmark(it, dose) } } }, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_undo)
+                    InkButton("Undo", { once { edit(context) { unmark(it, dose) } } }, color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_undo)
                 }
             }
         }
@@ -114,7 +115,7 @@ fun TodayTab(data: AppData, onOpen: (Screen) -> Unit) {
     }
     InkButton(
         "Add reminder", { onOpen(Screen.Editor(null)) },
-        Modifier.fillMaxWidth(), color = Arsenal.colors.yellow, icon = R.drawable.ic_ui_add,
+        Modifier.fillMaxWidth(), color = Arsenal.colors.yellow, icon = DesignR.drawable.ic_ui_add,
     )
 }
 

@@ -14,6 +14,18 @@
  */
 package org.fairscan.app.ui.screens.export
 
+import app.arsenal.ui.Arsenal
+import app.arsenal.ui.InkButton
+import app.arsenal.ui.Panel
+import app.arsenal.ui.SectionHeading
+import app.arsenal.ui.paper
+import org.fairscan.app.ui.components.SettingsButton
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -88,8 +100,6 @@ import kotlinx.collections.immutable.persistentListOf
 import org.fairscan.app.R
 import org.fairscan.app.THUMBNAIL_SIZE_DP
 import org.fairscan.app.ui.Navigation
-import org.fairscan.app.ui.components.AppOverflowMenu
-import org.fairscan.app.ui.components.BackButton
 import org.fairscan.app.ui.components.MainActionButton
 import org.fairscan.app.ui.components.isLandscape
 import org.fairscan.app.ui.components.pageCountText
@@ -160,14 +170,19 @@ fun ExportScreen(
     onCloseScan: () -> Unit,
 ) {
     Scaffold(
+        containerColor = Color.Transparent,
+        modifier = Modifier.paper(),
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.export_as, uiState.format)) },
-                navigationIcon = { BackButton(navigation.back) },
-                actions = {
-                    AppOverflowMenu(navigation)
-                }
-            )
+            Row(
+                Modifier
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    .padding(start = 16.dp, end = 12.dp, top = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(Arsenal.gap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) { SectionHeading(stringResource(R.string.export_as, uiState.format)) }
+                SettingsButton(navigation)
+            }
         }
     ) { innerPadding ->
         val containerModifier = Modifier
@@ -229,19 +244,7 @@ private fun PdfInfosAndResultBar(
 private fun PdfInfoCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(12.dp)
-        ) {
-            content()
-        }
-    }
+    Panel(Modifier.fillMaxWidth(), content = content)
 }
 
 @Composable
@@ -256,8 +259,8 @@ private fun PdfInfos(
         val thumbnail = currentDocument.thumbnail(0)
         thumbnail?.let {
             Card(
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                shape = RoundedCornerShape(6.dp),
+                shape = Arsenal.shape,
+                border = BorderStroke(Arsenal.thinBorder, Arsenal.colors.ink),
                 modifier = Modifier
                     .padding(4.dp)
                     .heightIn(max = THUMBNAIL_SIZE_DP.dp)
@@ -352,6 +355,7 @@ private fun FilenameTextField(
         onValueChange = onFilenameChange,
         label = { Text(stringResource(R.string.filename)) },
         singleLine = true,
+        shape = Arsenal.shape,
         modifier = Modifier
             .fillMaxWidth()
             .focusRequester(focusRequester),
@@ -420,19 +424,7 @@ private fun ActionSurface(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-        tonalElevation = 1.dp,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(12.dp)
-        ) {
-            content()
-        }
-    }
+    Panel(modifier.fillMaxWidth(), content = content)
 }
 
 
@@ -445,33 +437,14 @@ fun ExportButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val containerColor by animateColorAsState(
-        targetValue = if (isPrimary) MaterialTheme.colorScheme.primary
-        else Color.Transparent
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (isPrimary) MaterialTheme.colorScheme.onPrimary
-        else MaterialTheme.colorScheme.primary
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (isPrimary) Color.Transparent
-        else MaterialTheme.colorScheme.primary
-    )
-
-    Button(
-        onClick = onClick,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = containerColor,
-            contentColor = contentColor
-        ),
-        border = BorderStroke(1.dp, borderColor),
+    InkButton(
+        text,
+        onClick,
+        modifier,
+        color = if (isPrimary) Arsenal.colors.red else Arsenal.colors.surface,
+        vector = icon,
         enabled = enabled,
-        modifier = modifier
-    ) {
-        Icon(icon, contentDescription = null)
-        Spacer(Modifier.width(4.dp))
-        Text(text)
-    }
+    )
 }
 
 @Composable
@@ -490,42 +463,28 @@ private fun SaveInfoBar(
             LocalResources.current.getQuantityString(
                 R.plurals.files_saved_to, nbFiles, nbFiles, dirName)
 
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        tonalElevation = 0.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(12.dp)
-        ) {
+    Panel(Modifier.fillMaxWidth(), color = Arsenal.colors.leaf) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f)
+            )
+        }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.CheckCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+        if (nbFiles == 1) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                InkButton(
+                    stringResource(R.string.open),
+                    { onOpen(items[0]) },
+                    color = Arsenal.colors.surface,
+                    vector = Icons.AutoMirrored.Filled.OpenInNew,
                 )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            if (nbFiles == 1) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    MainActionButton(
-                        onClick = { onOpen(items[0]) },
-                        text = stringResource(R.string.open),
-                        icon = Icons.AutoMirrored.Filled.OpenInNew,
-                    )
-                }
             }
         }
     }
@@ -536,17 +495,7 @@ private fun ErrorBar(error: ExportError) {
     val (summary, details) = error.toDisplayText()
     val context = LocalContext.current
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(
-                1.dp,
-                MaterialTheme.colorScheme.error,
-                RoundedCornerShape(12.dp)
-            )
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    Panel(Modifier.fillMaxWidth(), color = Arsenal.colors.red) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -555,7 +504,6 @@ private fun ErrorBar(error: ExportError) {
             Text(
                 text = summary,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.weight(1f)
             )
 
@@ -577,8 +525,7 @@ private fun ErrorBar(error: ExportError) {
                     Icon(
                         imageVector = Icons.Default.ContentCopy,
                         contentDescription = stringResource(R.string.copy_logs),
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.error
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
@@ -587,8 +534,7 @@ private fun ErrorBar(error: ExportError) {
         if (details != null) {
             Text(
                 text = details,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
+                style = MaterialTheme.typography.bodySmall
             )
         }
     }

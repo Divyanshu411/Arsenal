@@ -14,6 +14,10 @@
  */
 package org.fairscan.app.ui.screens
 
+import app.arsenal.ui.Arsenal
+import app.arsenal.ui.InkButton
+import app.arsenal.ui.Panel
+import app.arsenal.ui.paper
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -74,56 +78,37 @@ fun ResumeScanScreen(
     val pageCount = currentDocument.document.pageCount()
     val firstPageThumbnail = currentDocument.currentPage?.bitmap
 
-    val resumeScanModifier = Modifier
-        .fillMaxWidth()
-        .clickable(onClick = onResumeScan)
-        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-        .padding(horizontal = 16.dp, vertical = 24.dp)
-
-    Scaffold { innerPadding ->
-        if (!isLandscape(LocalConfiguration.current)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
+    Scaffold(containerColor = Color.Transparent, modifier = Modifier.paper()) { innerPadding ->
+        val page = Modifier
+            .fillMaxSize()
+            .padding(innerPadding)
+            .padding(16.dp)
+        val resume: @Composable (Modifier) -> Unit = { modifier ->
+            Panel(modifier.fillMaxWidth(), color = Arsenal.colors.sky, onClick = onResumeScan) {
                 Column(
-                    modifier = resumeScanModifier.weight(2f),
-                    verticalArrangement = Arrangement.Center,
+                    Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(Arsenal.gap, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    FirstPageThumbnail(firstPageThumbnail, Modifier.weight(1f))
-                    Spacer(modifier = Modifier.height(20.dp))
+                    FirstPageThumbnail(firstPageThumbnail, Modifier.weight(1f, fill = false))
                     ResumeScanActions(pageCount, onResumeScan)
                 }
-                HorizontalDivider()
+            }
+        }
+        if (!isLandscape(LocalConfiguration.current)) {
+            Column(page, verticalArrangement = Arrangement.spacedBy(Arsenal.gap)) {
+                resume(Modifier.weight(2f))
                 NewScanArea(onStartNewScan, Modifier.weight(1f))
             }
         } else {
-            Row {
-                Row(
-                    modifier = resumeScanModifier.weight(1.8f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    FirstPageThumbnail(firstPageThumbnail, Modifier.weight(1f))
-                    Spacer(Modifier.width(8.dp))
-                    Column(
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    ) {
-                        ResumeScanActions(pageCount, onResumeScan)
-                    }
-                }
-                VerticalDivider()
-                NewScanArea(onStartNewScan, Modifier.weight(1f))
+            Row(page, horizontalArrangement = Arrangement.spacedBy(Arsenal.gap)) {
+                resume(Modifier.weight(1.8f).fillMaxHeight())
+                NewScanArea(onStartNewScan, Modifier.weight(1f).fillMaxHeight())
             }
         }
     }
 }
+
 @Composable
 private fun FirstPageThumbnail(firstPageThumbnail: Bitmap?, modifier: Modifier) {
     firstPageThumbnail?.let { bmp ->
@@ -135,8 +120,7 @@ private fun FirstPageThumbnail(firstPageThumbnail: Bitmap?, modifier: Modifier) 
                 bitmap = bmp.asImageBitmap(),
                 contentDescription = null,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .border(1.dp, Color.Gray, RoundedCornerShape(8.dp)),
+                    .border(Arsenal.border, Arsenal.colors.ink),
                 contentScale = ContentScale.Fit,
             )
         }
@@ -152,37 +136,24 @@ private fun ResumeScanActions(pageCount: Int, onResumeScan: () -> Unit) {
         Text(" • ", style = style)
         Text(pageCountText(pageCount), style = style)
     }
-    BigButton(onClick = onResumeScan, text = stringResource(R.string.scan_resume))
+    InkButton(stringResource(R.string.scan_resume), onResumeScan)
 }
 
 @Composable
 private fun NewScanArea(onStartNewScan: () -> Unit, modifier: Modifier) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .clickable(onClick = onStartNewScan)
-            .padding(horizontal = 16.dp, vertical = 32.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = stringResource(R.string.scan_discard_current),
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        BigButton(onClick = onStartNewScan, text = stringResource(R.string.scan_new))
-    }
-}
-
-@Composable
-fun BigButton(onClick: () -> Unit, text: String) {
-    Button(onClick = onClick, modifier = Modifier.padding(vertical = 16.dp)) {
-        Text(
-            text,
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(vertical = 4.dp),
-        )
+    Panel(modifier.fillMaxWidth(), onClick = onStartNewScan) {
+        Column(
+            Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(Arsenal.gap, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(R.string.scan_discard_current),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            InkButton(stringResource(R.string.scan_new), onStartNewScan, color = Arsenal.colors.yellow)
+        }
     }
 }
 

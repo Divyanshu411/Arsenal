@@ -36,7 +36,6 @@ data class Navigation(
     val toSettingsScreen: (() -> Unit)?,
     val toOcrLanguagesScreen: () -> Unit,
     val back: () -> Unit,
-    val shouldDisplayBackButton: () -> Boolean,
 )
 
 @ConsistentCopyVisibility

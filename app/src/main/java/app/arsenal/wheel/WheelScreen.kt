@@ -1,5 +1,6 @@
 package app.arsenal.wheel
 
+import app.arsenal.design.R as DesignR
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Image
 import uk.akane.omni.R
@@ -185,9 +186,9 @@ fun WheelScreen() {
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Arsenal.tight)) {
             listOf(
-                Triple("Options", Sheet.OPTIONS, R.drawable.ic_ui_list),
-                Triple("Settings", Sheet.SETTINGS, R.drawable.ic_ui_sliders),
-                Triple("Wheels", Sheet.WHEELS, R.drawable.ic_ui_wheel),
+                Triple("Options", Sheet.OPTIONS, DesignR.drawable.ic_ui_list),
+                Triple("Settings", Sheet.SETTINGS, DesignR.drawable.ic_ui_sliders),
+                Triple("Wheels", Sheet.WHEELS, DesignR.drawable.ic_ui_wheel),
             ).forEach { (name, to, icon) ->
                 InkButton(
                     name, { if (!spinning) sheet = to }, Modifier.weight(1f),
@@ -294,7 +295,7 @@ private fun OptionsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit) {
                             .clickable(role = Role.Button) { painting = -1; onEdit { it.without(i) } }
                             .semantics { contentDescription = "Remove $option" },
                         contentAlignment = Alignment.Center,
-                    ) { Image(painterResource(R.drawable.ic_ui_close), contentDescription = null, Modifier.size(20.dp)) }
+                    ) { Image(painterResource(DesignR.drawable.ic_ui_close), contentDescription = null, Modifier.size(20.dp)) }
                 }
                 if (painting == i) {
                     FlowRow {
@@ -324,7 +325,7 @@ private fun OptionsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit) {
             ),
             modifier = Modifier.fillMaxWidth(),
         )
-        InkButton("Add option", ::add, icon = R.drawable.ic_ui_add)
+        InkButton("Add option", ::add, icon = DesignR.drawable.ic_ui_add)
     }
 }
 
@@ -405,10 +406,10 @@ private fun WheelsSheet(
         wheels.forEach { Chip(it.name, it.id == current?.id) { onPick(it.id) } }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        InkButton("New", { name = ""; dialog = "new" }, icon = R.drawable.ic_ui_add)
+        InkButton("New", { name = ""; dialog = "new" }, icon = DesignR.drawable.ic_ui_add)
         if (current != null) {
-            InkButton("Rename", { name = current.name; dialog = "rename" }, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_edit)
-            InkButton("Delete", { dialog = "delete" }, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_trash)
+            InkButton("Rename", { name = current.name; dialog = "rename" }, color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_edit)
+            InkButton("Delete", { dialog = "delete" }, color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_trash)
         }
     }
 
@@ -430,7 +431,7 @@ private fun WheelsSheet(
             InkDialog(
                 title = "Delete ${it.name}?",
                 confirm = "Delete",
-                confirmIcon = R.drawable.ic_ui_trash,
+                confirmIcon = DesignR.drawable.ic_ui_trash,
                 onConfirm = { onDelete(it.id); dialog = "" },
                 onDismiss = { dialog = "" },
             ) { Text("Its options go with it.", style = MaterialTheme.typography.bodyLarge) }

@@ -98,6 +98,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.reorderable)
+    implementation(project(":design"))
     implementation(project(":scanner"))
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

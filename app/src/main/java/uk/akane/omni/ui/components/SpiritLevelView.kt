@@ -1,5 +1,6 @@
 package uk.akane.omni.ui.components
 
+import app.arsenal.design.R as DesignR
 import android.content.Context
 import android.graphics.*
 import android.util.AttributeSet
@@ -37,7 +38,7 @@ class SpiritLevelView @JvmOverloads constructor(
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 42f, resources.displayMetrics)
         textAlign = Paint.Align.CENTER
-        typeface = resources.getFont(R.font.dm_mono_medium)
+        typeface = resources.getFont(DesignR.font.dm_mono_medium)
     }
 
     private val outerLevelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

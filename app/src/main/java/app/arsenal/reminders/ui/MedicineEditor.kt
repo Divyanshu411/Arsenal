@@ -1,5 +1,6 @@
 package app.arsenal.reminders.ui
 
+import app.arsenal.design.R as DesignR
 import uk.akane.omni.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -186,10 +187,10 @@ fun MedicineEditor(medicineId: String?, onBack: () -> Unit) {
                             timeText(context, t),
                             { times = (ints(times) - t).joinToString(",") },
                             color = Arsenal.colors.surface,
-                            icon = R.drawable.ic_ui_close,
+                            icon = DesignR.drawable.ic_ui_close,
                         )
                     }
-                    InkButton("Time", { pickingTime = true }, color = Arsenal.colors.yellow, icon = R.drawable.ic_ui_add)
+                    InkButton("Time", { pickingTime = true }, color = Arsenal.colors.yellow, icon = DesignR.drawable.ic_ui_add)
                 }
                 Label("Repeat")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -215,16 +216,16 @@ fun MedicineEditor(medicineId: String?, onBack: () -> Unit) {
                 }
                 Label("Last day")
                 DateButton(end?.let(LocalDate::parse), "No end date") { end = it.toString() }
-                if (end != null) InkButton("Clear", { end = null }, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_close)
+                if (end != null) InkButton("Clear", { end = null }, color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_close)
             }
         }
 
         error?.let { Panel(Modifier.fillMaxWidth(), color = Arsenal.colors.red) { Text(it) } }
-        InkButton("Save", ::save, Modifier.fillMaxWidth(), icon = R.drawable.ic_ui_check)
+        InkButton("Save", ::save, Modifier.fillMaxWidth(), icon = DesignR.drawable.ic_ui_check)
         if (old != null) {
             InkButton(
                 "Delete", { deleting = true }, Modifier.fillMaxWidth(),
-                color = Arsenal.colors.surface, icon = R.drawable.ic_ui_trash,
+                color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_trash,
             )
         }
     }
@@ -239,7 +240,7 @@ fun MedicineEditor(medicineId: String?, onBack: () -> Unit) {
         InkDialog(
             title = "Delete ${old.name}?",
             confirm = "Delete",
-            confirmIcon = R.drawable.ic_ui_trash,
+            confirmIcon = DesignR.drawable.ic_ui_trash,
             onConfirm = {
                 deleting = false
                 edit(context) { data ->

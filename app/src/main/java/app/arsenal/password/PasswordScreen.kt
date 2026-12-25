@@ -1,5 +1,6 @@
 package app.arsenal.password
 
+import app.arsenal.design.R as DesignR
 import uk.akane.omni.R
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -117,9 +118,9 @@ fun PasswordScreen() {
             )
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Arsenal.gap)) {
-            InkButton("New", { result = generate(options) }, icon = R.drawable.ic_ui_refresh)
+            InkButton("New", { result = generate(options) }, icon = DesignR.drawable.ic_ui_refresh)
             result.getOrNull()?.let { made ->
-                InkButton("Copy", { copySecret(context, made) }, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_copy)
+                InkButton("Copy", { copySecret(context, made) }, color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_copy)
             }
         }
 

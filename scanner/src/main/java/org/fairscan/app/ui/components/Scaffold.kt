@@ -14,6 +14,13 @@
  */
 package org.fairscan.app.ui.components
 
+import app.arsenal.ui.Arsenal
+import app.arsenal.ui.InkIconButton
+import app.arsenal.ui.paper
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.ui.graphics.Color
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -57,9 +64,10 @@ fun MyScaffold(
     bottomBar: @Composable () -> Unit,
     content: @Composable (Modifier) -> Unit,
 ) {
-    Box {
+    Box(Modifier.paper()) {
         if (!isLandscape(LocalConfiguration.current)) {
             Scaffold(
+                containerColor = Color.Transparent,
                 bottomBar = {
                     if (pageListState == null) {
                         bottomBar
@@ -71,7 +79,7 @@ fun MyScaffold(
                 content(Modifier.padding(innerPadding).fillMaxSize())
             }
         } else {
-            Scaffold { innerPadding ->
+            Scaffold(containerColor = Color.Transparent) { innerPadding ->
                 Row(
                     modifier = Modifier.padding(innerPadding).fillMaxSize()
                 ) {
@@ -84,19 +92,12 @@ fun MyScaffold(
                 }
             }
         }
-        if (navigation.shouldDisplayBackButton()) {
-            BackButton(
-                navigation.back,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-            )
-        }
-        AppOverflowMenu(
+        SettingsButton(
             navigation,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(8.dp)
         )
     }
 }
@@ -110,7 +111,7 @@ fun DocumentBar(
     val isLandscape = isLandscape(LocalConfiguration.current)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainer)
+        modifier = modifier.background(Arsenal.colors.surface)
     ) {
         Box(
             if (isLandscape)
@@ -123,30 +124,27 @@ fun DocumentBar(
             CommonPageList(pageListState, modifier = Modifier.fillMaxWidth())
         }
 
-        val color = MaterialTheme.colorScheme.surfaceContainerHigh
+        HorizontalDivider(thickness = Arsenal.border, color = Arsenal.colors.ink)
         if (isLandscape) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Arsenal.tight),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(color)
-                    .padding(8.dp)
+                    .padding(Arsenal.gap)
             ) {
                 buttonBar()
             }
         } else {
-            BottomAppBar(
-                containerColor = color,
+            Row(
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                    .padding(Arsenal.gap)
+                    .fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    modifier = Modifier
-                        .padding(horizontal = 8.dp)
-                        .fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    buttonBar()
-                }
+                buttonBar()
             }
         }
     }
@@ -156,42 +154,13 @@ fun isLandscape(configuration: Configuration): Boolean {
     return configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 }
 
+/** Opens the scanner's settings; absent when another app asked for a scan. */
 @Composable
-fun AppOverflowMenu(
+fun SettingsButton(
     navigation: Navigation,
     modifier: Modifier = Modifier,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    Box(
-        modifier
-    ) {
-        IconButton(onClick = { expanded = true }) {
-            Icon(
-                Icons.Default.MoreVert,
-                contentDescription = stringResource(R.string.menu),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.surface)
-        ) {
-
-            navigation.toSettingsScreen?.let { toSettings ->
-                DropdownMenuItem(
-                    leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                    text = { Text(stringResource(R.string.settings)) },
-                    onClick = {
-                        expanded = false
-                        toSettings()
-                    }
-                )
-            }
-
-        }
+    navigation.toSettingsScreen?.let {
+        InkIconButton(Icons.Default.Settings, stringResource(R.string.settings), it, modifier)
     }
 }
-

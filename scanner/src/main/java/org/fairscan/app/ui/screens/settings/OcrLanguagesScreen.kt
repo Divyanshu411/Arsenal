@@ -14,6 +14,20 @@
  */
 package org.fairscan.app.ui.screens.settings
 
+import androidx.compose.foundation.BorderStroke
+import app.arsenal.ui.Arsenal
+import app.arsenal.ui.InkButton
+import app.arsenal.ui.Label
+import app.arsenal.ui.Panel
+import app.arsenal.ui.SectionHeading
+import app.arsenal.ui.paper
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -41,7 +55,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.fairscan.app.R
 import org.fairscan.app.data.OcrLanguage
-import org.fairscan.app.ui.components.BackButton
 import org.fairscan.app.ui.theme.FairScanTheme
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Box
@@ -78,14 +91,7 @@ fun OcrLanguagesScreen(
 ) {
     BackHandler { onBack() }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings_ocr_languages)) },
-                navigationIcon = { BackButton(onBack) },
-            )
-        }
-    ) { paddingValues ->
+    Scaffold(containerColor = Color.Transparent, modifier = Modifier.paper()) { paddingValues ->
         OcrLanguagesContent(
             uiState = uiState,
             onLanguageClick = onLanguageClick,
@@ -131,13 +137,16 @@ private fun OcrLanguagesContent(
     }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(Arsenal.tight),
     ) {
+        item { SectionHeading(stringResource(R.string.settings_ocr_languages)) }
         item {
             Text(
                 text = stringResource(R.string.settings_ocr_download_intro),
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                modifier = Modifier.padding(vertical = 8.dp)
             )
         }
 
@@ -220,38 +229,36 @@ private fun LanguageItem(
     var menuExpanded by remember { mutableStateOf(false) }
     val locale = Locale.current.platformLocale
 
-    ListItem(
-        headlineContent = {
-            Text(language.displayName(locale))
-        },
-        leadingContent = {
-            when (state) {
-                LanguageState.ACTIVE ->
-                    Icon(
-                        Icons.Default.CheckCircle,
-                        contentDescription = null
-                    )
-
-                LanguageState.INACTIVE ->
-                    Icon(
-                        Icons.Default.RadioButtonUnchecked,
-                        contentDescription = null
-                    )
-
-                LanguageState.NOT_INSTALLED ->
-                    Icon(
-                        Icons.Default.Download,
-                        contentDescription = null
-                    )
-            }
-        },
-        trailingContent = {
+    Panel(
+        Modifier.fillMaxWidth(),
+        color = if (state == LanguageState.ACTIVE) Arsenal.colors.yellow else Arsenal.colors.surface,
+        onClick = onClick,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Arsenal.gap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                when (state) {
+                    LanguageState.ACTIVE -> Icons.Default.CheckCircle
+                    LanguageState.INACTIVE -> Icons.Default.RadioButtonUnchecked
+                    LanguageState.NOT_INSTALLED -> Icons.Default.Download
+                },
+                contentDescription = null
+            )
+            Text(
+                language.displayName(locale),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
+            )
             if (onRemove != null) {
                 Box {
-                    IconButton(onClick = { menuExpanded = true }) {
+                    IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(32.dp)) {
                         Icon(Icons.Default.MoreVert, contentDescription = null)
                     }
                     DropdownMenu(
+                        border = BorderStroke(Arsenal.border, Arsenal.colors.ink),
+                        shape = Arsenal.shape,
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false }
                     ) {
@@ -265,23 +272,15 @@ private fun LanguageItem(
                     }
                 }
             }
-        },
-        modifier = Modifier.clickable(onClick = onClick)
-    )
+        }
+    }
 }
 
 @Composable
 private fun SectionTitle(
     text: String,
 ) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(
-            horizontal = 16.dp,
-            vertical = 16.dp,
-        )
-    )
+    Label(text, Modifier.padding(top = Arsenal.gap))
 }
 
 @Composable
@@ -290,6 +289,8 @@ fun OcrDownloadDialog(
     onCancel: () -> Unit,
 ) {
     AlertDialog(
+        modifier = Modifier.border(Arsenal.border, Arsenal.colors.ink, Arsenal.shape),
+        containerColor = Arsenal.colors.surface,
         onDismissRequest = {}, // tapping outside the dialog should not cancel
         title = {
             Text(
@@ -334,9 +335,11 @@ fun OcrDownloadDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onCancel) {
-                Text(stringResource(if (state.failed) R.string.close else R.string.cancel))
-            }
+            InkButton(
+                stringResource(if (state.failed) R.string.close else R.string.cancel),
+                onCancel,
+                color = Arsenal.colors.surface,
+            )
         },
         confirmButton = {}
     )

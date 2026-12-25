@@ -1,5 +1,6 @@
 package app.arsenal.reminders.ui
 
+import app.arsenal.design.R as DesignR
 import java.time.LocalDateTime
 import app.arsenal.reminders.restore
 import app.arsenal.reminders.finish
@@ -47,7 +48,7 @@ fun StorageTab(data: AppData, onOpen: (Screen) -> Unit) {
 
     InkButton(
         "Add medicine", { onOpen(Screen.Editor(null)) },
-        Modifier.fillMaxWidth(), color = Arsenal.colors.yellow, icon = R.drawable.ic_ui_add,
+        Modifier.fillMaxWidth(), color = Arsenal.colors.yellow, icon = DesignR.drawable.ic_ui_add,
     )
     if (data.medicines.isEmpty()) {
         Panel(Modifier.fillMaxWidth()) {
@@ -60,7 +61,7 @@ fun StorageTab(data: AppData, onOpen: (Screen) -> Unit) {
             Text("No medicine matches.", style = MaterialTheme.typography.bodyLarge)
         }
         owned.forEach { m ->
-            MedicineRow(m, "Mark finished", R.drawable.ic_ui_check, { onOpen(Screen.Editor(m.id)) }) {
+            MedicineRow(m, "Mark finished", DesignR.drawable.ic_ui_check, { onOpen(Screen.Editor(m.id)) }) {
                 edit(context) { finish(it, m.id) }
             }
         }
@@ -68,10 +69,10 @@ fun StorageTab(data: AppData, onOpen: (Screen) -> Unit) {
             InkButton(
                 (if (showFinished) "Hide finished" else "Finished") + " · ${finished.size}",
                 { showFinished = !showFinished },
-                Modifier.fillMaxWidth(), color = Arsenal.colors.surface, icon = R.drawable.ic_ui_list,
+                Modifier.fillMaxWidth(), color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_list,
             )
             if (showFinished) finished.forEach { m ->
-                MedicineRow(m, "Restore", R.drawable.ic_ui_undo, { onOpen(Screen.Editor(m.id)) }) {
+                MedicineRow(m, "Restore", DesignR.drawable.ic_ui_undo, { onOpen(Screen.Editor(m.id)) }) {
                     edit(context) { restore(it, m.id, LocalDateTime.now()) }
                 }
             }

@@ -3,7 +3,7 @@ package app.arsenal.ui
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Row
-import uk.akane.omni.R
+import app.arsenal.design.R
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -56,7 +56,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.rotate
@@ -157,14 +160,18 @@ fun InkButton(
     color: Color = Arsenal.colors.red,
     @DrawableRes icon: Int? = null,
     stacked: Boolean = false,
+    enabled: Boolean = true,
+    vector: ImageVector? = null,
 ) {
     val ink = Arsenal.colors.ink
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
-    val shift = if (pressed) Arsenal.shadow else 0.dp
+    // A button that cannot be used lies flat and faded.
+    val shift = if (pressed || !enabled) Arsenal.shadow else 0.dp
     val picture = @Composable {
         if (icon != null) Image(painterResource(icon), contentDescription = null, Modifier.size(20.dp))
+        if (vector != null) Icon(vector, contentDescription = null, Modifier.size(20.dp), tint = ink)
     }
     val words = @Composable {
         Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = ink, textAlign = TextAlign.Center)
@@ -176,7 +183,8 @@ fun InkButton(
                 .hardShadow(ink, Arsenal.shadow - shift)
                 .background(color, Arsenal.shape)
                 .border(if (focused) Arsenal.shadow else Arsenal.border, ink, Arsenal.shape)
-                .clickable(source, indication = null, role = Role.Button, onClick = onClick)
+                .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+                .alpha(if (enabled) 1f else 0.4f)
                 .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                 .padding(horizontal = if (stacked) 4.dp else 16.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center,
@@ -198,6 +206,36 @@ fun InkButton(
                     words()
                 }
             }
+        }
+    }
+}
+
+/** A square [InkButton] that is only an icon; [description] says what it does. */
+@Composable
+fun InkIconButton(
+    vector: ImageVector,
+    description: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    color: Color = Arsenal.colors.surface,
+    enabled: Boolean = true,
+) {
+    val ink = Arsenal.colors.ink
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val shift = if (pressed || !enabled) Arsenal.shadow else 0.dp
+    Box(modifier.padding(end = Arsenal.shadow, bottom = Arsenal.shadow)) {
+        Box(
+            Modifier
+                .offset(shift, shift)
+                .hardShadow(ink, Arsenal.shadow - shift)
+                .background(color, Arsenal.shape)
+                .border(Arsenal.border, ink, Arsenal.shape)
+                .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+                .size(48.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(vector, description, Modifier.size(24.dp), tint = if (enabled) ink else ink.copy(alpha = 0.4f))
         }
     }
 }
@@ -291,6 +329,7 @@ fun InkDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     confirmIcon: Int = R.drawable.ic_ui_check,
+    dismiss: String = "Cancel",
     content: @Composable () -> Unit,
 ) {
     AlertDialog(
@@ -301,7 +340,7 @@ fun InkDialog(
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         text = content,
         confirmButton = { InkButton(confirm, onConfirm, icon = confirmIcon) },
-        dismissButton = { InkButton("Cancel", onDismiss, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_close) },
+        dismissButton = { InkButton(dismiss, onDismiss, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_close) },
     )
 }
 

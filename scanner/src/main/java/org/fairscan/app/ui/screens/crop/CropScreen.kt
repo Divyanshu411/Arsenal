@@ -154,7 +154,6 @@ private fun ActionButtons(
         onClick = onConfirm,
         text = stringResource(R.string.apply),
         icon = Icons.Filled.Check,
-        iconDescription = stringResource(R.string.apply),
         modifier = modifier
     )
 }

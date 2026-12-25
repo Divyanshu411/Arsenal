@@ -14,6 +14,10 @@
  */
 package org.fairscan.app.ui.screens.camera
 
+import app.arsenal.ui.Arsenal
+import app.arsenal.ui.InkButton
+import app.arsenal.ui.InkIconButton
+import app.arsenal.ui.Panel
 import android.content.res.Configuration
 import android.util.Log
 import androidx.camera.core.CameraState
@@ -406,20 +410,16 @@ private fun CameraPreviewBox(
                 .padding(16.dp)
         )
         if (cameraUiState.torchState.isAvailable) {
-            IconButton(
-                onClick = onTorchSwitched,
-                modifier = Modifier.align(Alignment.BottomStart)
-            ) {
-                val torchEnabled = cameraUiState.torchState.isEnabled
-                Icon(
-                    imageVector = Icons.Default.Highlight,
-                    contentDescription =
-                        stringResource(
-                            if (torchEnabled) R.string.turn_off_torch else R.string.turn_on_torch
-                        ),
-                    tint = if (torchEnabled) Color.White else Color.White.copy(alpha = 0.5f)
-                )
-            }
+            val torchEnabled = cameraUiState.torchState.isEnabled
+            InkIconButton(
+                Icons.Default.Highlight,
+                stringResource(
+                    if (torchEnabled) R.string.turn_off_torch else R.string.turn_on_torch
+                ),
+                onTorchSwitched,
+                Modifier.align(Alignment.BottomStart).padding(16.dp),
+                color = if (torchEnabled) Arsenal.colors.yellow else Arsenal.colors.surface,
+            )
         }
     }
 }
@@ -477,10 +477,12 @@ private fun CapturedImage(image: ImageBitmap, thumbnailCoords: MutableState<Offs
 
 @Composable
 fun CaptureButton(onClick: () -> Unit, modifier: Modifier) {
-    val color = MaterialTheme.colorScheme.primary
+    val ink = Arsenal.colors.ink
     Box(
         modifier = modifier
             .size(80.dp)
+            .background(Arsenal.colors.surface, CircleShape)
+            .border(Arsenal.border, ink, CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = LocalIndication.current,
@@ -490,17 +492,9 @@ fun CaptureButton(onClick: () -> Unit, modifier: Modifier) {
     ) {
         Box(
             modifier = Modifier
-                .size(72.dp)
-                .border(
-                    width = 4.dp,
-                    color = color,
-                    shape = CircleShape
-                )
-        )
-        Box(
-            modifier = Modifier
-                .size(58.dp)
-                .background(color = color, shape = CircleShape)
+                .size(62.dp)
+                .background(color = Arsenal.colors.red, shape = CircleShape)
+                .border(Arsenal.border, ink, CircleShape)
         )
     }
 }
@@ -601,20 +595,13 @@ private fun Bar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        OutlinedButton(
-            onClick = onImportClicked,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.primary
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
-        ) {
-            Icon(Icons.Default.AddPhotoAlternate, contentDescription = null)
-            Spacer(Modifier.width(4.dp))
-            Text(stringResource(R.string.import_photos),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
-        }
+        InkButton(
+            stringResource(R.string.import_photos),
+            onImportClicked,
+            Modifier.weight(1f, fill = false),
+            color = Arsenal.colors.surface,
+            vector = Icons.Default.AddPhotoAlternate,
+        )
         MainActionButton(
             onClick = onFinalizePressed,
             enabled = pageCount > 0,
@@ -627,24 +614,18 @@ private fun Bar(
 @Composable
 private fun CameraPermissionRationale(onRequestCameraPermission: () -> Unit, modifier:Modifier) {
     Box (modifier = modifier, contentAlignment = Alignment.Center) {
-        Card(
+        Panel(
             modifier = Modifier
                 .align(Alignment.Center)
                 .fillMaxWidth()
-                .padding(12.dp)
+                .padding(16.dp)
         ) {
-            Column(Modifier.padding(16.dp)) {
-                Text(
-                    stringResource(R.string.camera_permission_rationale),
-                )
-                Spacer(Modifier.height(8.dp))
-                Button(
-                    onClick = onRequestCameraPermission,
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                ) {
-                    Text(stringResource(R.string.grant_permission))
-                }
-            }
+            Text(stringResource(R.string.camera_permission_rationale))
+            InkButton(
+                stringResource(R.string.grant_permission),
+                onRequestCameraPermission,
+                Modifier.align(Alignment.CenterHorizontally),
+            )
         }
     }
 }

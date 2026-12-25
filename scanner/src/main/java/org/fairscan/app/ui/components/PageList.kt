@@ -14,6 +14,7 @@
  */
 package org.fairscan.app.ui.components
 
+import app.arsenal.ui.Arsenal
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
@@ -86,13 +87,13 @@ fun CommonPageList(
         itemsIndexed(state.document.pages.map { it.key }, key = { _, item -> item.pageId}) { index, item ->
             ReorderableItem(reorderableLazyListState, key = item.pageId) { isDragging ->
                 val borderColor =
-                    if (isDragging) MaterialTheme.colorScheme.primary else Color.Transparent
+                    if (isDragging) Arsenal.colors.red else Color.Transparent
                 val modifier = Modifier
                     .longPressDraggableHandle()
                     .border(
                         width = 2.dp,
                         color = borderColor,
-                        shape = RoundedCornerShape(6.dp)
+                        shape = Arsenal.shape
                     )
                 val image = state.document.thumbnail(index)
                 if (image != null) {
@@ -111,7 +112,7 @@ fun CommonPageList(
         LazyRow (
             state = state.listState,
             contentPadding = PaddingValues(4.dp),
-            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer),
+            modifier = Modifier.fillMaxWidth().background(Arsenal.colors.surface),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = content,
@@ -138,7 +139,7 @@ private fun PageThumbnail(
     val bitmap = image.asImageBitmap()
     val isSelected = index == state.currentPageIndex
     val borderColor =
-        if (isSelected) MaterialTheme.colorScheme.primary else Color.LightGray
+        if (isSelected) Arsenal.colors.red else Arsenal.colors.ink
     val maxImageSize = PAGE_LIST_ELEMENT_SIZE_DP.dp
     var imageModifier =
         if (bitmap.height > bitmap.width)
@@ -153,9 +154,8 @@ private fun PageThumbnail(
     }
     Box(modifier = modifier.height(PAGE_LIST_ELEMENT_SIZE_DP.dp)) {
         Card(
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            shape = RoundedCornerShape(6.dp),
-            border = BorderStroke(1.dp, borderColor),
+            shape = Arsenal.shape,
+            border = BorderStroke(if (isSelected) 4.dp else Arsenal.thinBorder, borderColor),
             modifier = Modifier.padding(4.dp).align(Alignment.Center)
         ) {
             Image(
@@ -176,13 +176,14 @@ private fun BoxScope.PageNumberBadge(index: Int) {
         modifier = Modifier
             .padding(8.dp)
             .align(Alignment.BottomCenter)
-            .background(Color.Black.copy(alpha = 0.5f), shape = RoundedCornerShape(4.dp))
+            .background(Arsenal.colors.yellow, Arsenal.shape)
+            .border(Arsenal.thinBorder, Arsenal.colors.ink, Arsenal.shape)
             .padding(vertical = 0.dp, horizontal = 8.dp)
     ) {
         Text(
             text = "${index + 1}",
-            color = Color.White,
-            fontSize = 10.sp,
+            style = MaterialTheme.typography.labelSmall,
+            color = Arsenal.colors.ink,
             textAlign = TextAlign.Center,
         )
     }

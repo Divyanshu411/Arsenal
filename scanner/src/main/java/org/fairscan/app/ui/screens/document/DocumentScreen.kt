@@ -14,6 +14,10 @@
  */
 package org.fairscan.app.ui.screens.document
 
+import app.arsenal.ui.Arsenal
+import app.arsenal.ui.InkButton
+import app.arsenal.ui.Stamp
+import app.arsenal.ui.paper
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -159,7 +163,7 @@ private fun DocumentPreview(
     val document = uiState.document
     Column (
         modifier = modifier
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .paper()
     ) {
         Box (
             modifier = Modifier.fillMaxSize()
@@ -212,17 +216,13 @@ private fun DocumentPreview(
                     .align(Alignment.BottomEnd)
                     .padding(8.dp)
             )
-            Text("${currentPageIndex + 1} / ${document.pageCount()}",
-                color = MaterialTheme.colorScheme.inverseOnSurface,
-                modifier = Modifier
+            Box(
+                Modifier
                     .align(Alignment.TopCenter)
                     .padding(all = 16.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.7f),
-                        shape = RoundedCornerShape(4.dp)
-                    )
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
-            )
+            ) {
+                Stamp("${currentPageIndex + 1} / ${document.pageCount()}", Arsenal.colors.yellow)
+            }
         }
     }
 }
@@ -293,6 +293,8 @@ fun ColorModeButton(
             onClick = { expanded = true },
         )
         DropdownMenu(
+            border = BorderStroke(Arsenal.border, Arsenal.colors.ink),
+            shape = Arsenal.shape,
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
@@ -332,21 +334,13 @@ private fun BottomBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        OutlinedButton(
-            onClick = onAddPageClick,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.primary
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-            modifier = Modifier.weight(1f, fill = false),
-        ) {
-            Icon(Icons.Outlined.Add, contentDescription = null)
-            Spacer(Modifier.width(4.dp))
-            Text(stringResource(R.string.add_page),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
-        }
+        InkButton(
+            stringResource(R.string.add_page),
+            onAddPageClick,
+            Modifier.weight(1f, fill = false),
+            color = Arsenal.colors.surface,
+            vector = Icons.Outlined.Add,
+        )
         MainActionButton(
             onClick = onExportClick,
             icon = Icons.Default.Done,

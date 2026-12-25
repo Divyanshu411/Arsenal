@@ -14,6 +14,7 @@
  */
 package org.fairscan.app.ui.components
 
+import app.arsenal.ui.InkDialog
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -63,22 +64,14 @@ fun ConfirmationDialog(
     showDialog: MutableState<Boolean>,
     onConfirm: () -> Unit,
 ) {
-    AlertDialog(
-        title = { Text(title) },
-        text = { Text(message) },
-        confirmButton = {
-            TextButton(onClick = {
-                showDialog.value = false
-                onConfirm()
-            }) {
-                Text(stringResource(R.string.yes), fontWeight = FontWeight.Bold)
-            }
+    InkDialog(
+        title,
+        stringResource(R.string.yes),
+        onConfirm = {
+            showDialog.value = false
+            onConfirm()
         },
-        dismissButton = {
-            TextButton(onClick = { showDialog.value = false }) {
-                Text(stringResource(R.string.cancel), fontWeight = FontWeight.Bold)
-            }
-        },
-        onDismissRequest = { showDialog.value = false },
-    )
+        onDismiss = { showDialog.value = false },
+        dismiss = stringResource(R.string.cancel),
+    ) { Text(message) }
 }

@@ -1,5 +1,6 @@
 package app.arsenal.reminders.ui
 
+import app.arsenal.design.R as DesignR
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import uk.akane.omni.R
@@ -58,7 +59,7 @@ fun ImportButton(modifier: Modifier = Modifier) {
 
     InkButton(
         "Import", { open.launch(arrayOf("*/*")) }, modifier,
-        color = Arsenal.colors.surface, icon = R.drawable.ic_ui_import,
+        color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_import,
     )
 
     chosen?.let { backup ->
@@ -98,7 +99,7 @@ fun BackupSection() {
             if (!context.store.damaged) {
                 InkButton(
                     "Export", { save.launch("arsenal-backup.json") },
-                    Modifier.weight(1f), icon = R.drawable.ic_ui_export,
+                    Modifier.weight(1f), icon = DesignR.drawable.ic_ui_export,
                 )
             }
             ImportButton(Modifier.weight(1f))

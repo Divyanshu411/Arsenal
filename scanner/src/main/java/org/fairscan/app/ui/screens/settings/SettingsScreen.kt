@@ -14,6 +14,13 @@
  */
 package org.fairscan.app.ui.screens.settings
 
+import app.arsenal.ui.Arsenal
+import app.arsenal.ui.InkButton
+import app.arsenal.ui.Label
+import app.arsenal.ui.Panel
+import app.arsenal.ui.SectionHeading
+import app.arsenal.ui.paper
+import androidx.compose.foundation.border
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -60,7 +67,6 @@ import org.fairscan.app.R
 import org.fairscan.app.data.OcrLanguage
 import org.fairscan.app.domain.ExportQuality
 import org.fairscan.app.ui.Navigation
-import org.fairscan.app.ui.components.BackButton
 import org.fairscan.app.ui.dummyNavigation
 import org.fairscan.app.ui.theme.FairScanTheme
 
@@ -77,14 +83,7 @@ fun SettingsScreen(
     navigation: Navigation,
 ) {
     BackHandler { navigation.back() }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings)) },
-                navigationIcon = { BackButton(navigation.back) },
-            )
-        }
-    ) { paddingValues ->
+    Scaffold(containerColor = Color.Transparent, modifier = Modifier.paper()) { paddingValues ->
         SettingsContent(
             uiState,
             onDefaultColorModeChanged,
@@ -130,12 +129,14 @@ private fun SettingsContent(
     Column(
         modifier
             .fillMaxSize()
-            .padding(vertical = 8.dp, horizontal = 24.dp)
             .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(Arsenal.gap),
     ) {
         val context = LocalResources.current
 
-        Text(stringResource(R.string.settings_section_scan), style = MaterialTheme.typography.titleLarge)
+        SectionHeading(stringResource(R.string.settings))
+        Label(stringResource(R.string.settings_section_scan))
 
         SingleChoiceSetting(
             title = stringResource(R.string.color_mode_default),
@@ -145,12 +146,7 @@ private fun SettingsContent(
             selectedValue = uiState.defaultColorMode,
         )
 
-        Spacer(Modifier.height(16.dp))
-        HorizontalDivider()
-        Spacer(Modifier.height(16.dp))
-
-        Text(stringResource(R.string.settings_section_export), style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(16.dp))
+        Label(stringResource(R.string.settings_section_export))
 
         DirectorySettingItem(
             label = stringResource(R.string.export_directory),
@@ -160,15 +156,12 @@ private fun SettingsContent(
         )
 
         if (export.dirUri != null) {
-            TextButton(
-                onClick = onResetExportDirClick,
-                modifier = Modifier.padding(start = 4.dp),
-            ) {
-                Text(stringResource(R.string.reset_to_default))
-            }
+            InkButton(
+                stringResource(R.string.reset_to_default),
+                onResetExportDirClick,
+                color = Arsenal.colors.surface,
+            )
         }
-
-        Spacer(Modifier.height(8.dp))
 
         SingleChoiceSetting(
             title = stringResource(R.string.export_quality),
@@ -193,33 +186,26 @@ private fun SettingsContent(
             onValueChanged = onDefaultFileNameStyleChanged,
             label = { it.filename() },
         )
+        Label(stringResource(R.string.settings_section_ocr))
 
-        Spacer(Modifier.height(16.dp))
-        HorizontalDivider()
-        Spacer(Modifier.height(16.dp))
-        Text(
-            stringResource(R.string.settings_section_ocr),
-            style = MaterialTheme.typography.titleLarge
+        SettingPanel(
+            title = stringResource(R.string.settings_ocr_languages),
+            value = uiState.enabledOcrLanguages
+                .map { OcrLanguage(it).displayName(displayLocale) }
+                .sorted()
+                .joinToString(" • ")
+                .ifEmpty { stringResource(R.string.settings_ocr_languages_disabled) },
+            onClick = { navigation.toOcrLanguagesScreen() },
         )
+    }
+}
 
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.settings_ocr_languages)) },
-            supportingContent = {
-                Text(uiState.enabledOcrLanguages
-                    .map { OcrLanguage(it).displayName(displayLocale) }
-                    .sorted()
-                    .joinToString(" • ")
-                    .ifEmpty { stringResource(R.string.settings_ocr_languages_disabled) }
-                )
-            },
-            trailingContent = {
-                Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null
-                )
-            },
-            modifier = Modifier.clickable { navigation.toOcrLanguagesScreen() }
-        )
+/** A setting: what it is, what it is set to, and a tap to change it. */
+@Composable
+private fun SettingPanel(title: String, value: String, onClick: () -> Unit) {
+    Panel(Modifier.fillMaxWidth(), onClick = onClick) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(value, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -233,26 +219,12 @@ fun <T> SingleChoiceSetting(
 ) {
     var showDialog by rememberSaveable { mutableStateOf(false) }
 
-    ListItem(
-        headlineContent = {
-            Text(title)
-        },
-        supportingContent = {
-            Text(label(selectedValue))
-        },
-        trailingContent = {
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null
-            )
-        },
-        modifier = Modifier.clickable {
-            showDialog = true
-        }
-    )
+    SettingPanel(title, label(selectedValue)) { showDialog = true }
 
     if (showDialog) {
         AlertDialog(
+            modifier = Modifier.border(Arsenal.border, Arsenal.colors.ink, Arsenal.shape),
+            containerColor = Arsenal.colors.surface,
             onDismissRequest = {
                 showDialog = false
             },
@@ -300,44 +272,24 @@ fun DirectorySettingItem(
     folderLabel: String,
     folderLabelColor: Color,
     onClick: () -> Unit,
-
-    ) {
-    Column (
-        modifier = Modifier.padding(vertical = 0.dp, horizontal = 12.dp)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick),
-            shape = MaterialTheme.shapes.medium,
-            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.onSurfaceVariant),
+) {
+    Panel(Modifier.fillMaxWidth(), onClick = onClick) {
+        Text(label, style = MaterialTheme.typography.titleMedium)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = folderLabel,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = folderLabelColor,
-                )
-
-                Icon(
-                    Icons.Default.Folder,
-                    contentDescription = stringResource(R.string.change_directory),
-                )
-            }
+            Text(
+                text = folderLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                color = folderLabelColor,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                Icons.Default.Folder,
+                contentDescription = stringResource(R.string.change_directory),
+            )
         }
     }
 }

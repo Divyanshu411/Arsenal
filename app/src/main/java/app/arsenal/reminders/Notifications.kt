@@ -1,5 +1,6 @@
 package app.arsenal.reminders
 
+import app.arsenal.design.R as DesignR
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -45,7 +46,7 @@ private fun doseId(dose: Dose) = "dose|${dose.medicineId}|${dose.due}".hashCode(
 private fun builder(context: Context, channel: String, title: String, text: String) =
     Notification.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_notifications)
-        .setColor(context.getColor(R.color.arsenal_red))
+        .setColor(context.getColor(DesignR.color.arsenal_red))
         .setContentTitle(title)
         .setContentText(text)
         .setAutoCancel(true)

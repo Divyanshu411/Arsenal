@@ -1,5 +1,6 @@
 package app.arsenal.ui
 
+import app.arsenal.design.R as DesignR
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
@@ -219,7 +220,7 @@ private fun MedicineTile(
                         marked = SystemClock.uptimeMillis()
                         markDose(context, next.first, DoseStatus.TAKEN)
                     }
-                }, icon = R.drawable.ic_ui_check)
+                }, icon = DesignR.drawable.ic_ui_check)
             }
         } else {
             Label("Medicine")

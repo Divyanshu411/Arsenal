@@ -22,6 +22,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "Arsenal"
 include(":app")
+include(":design")
 include(":scanner")
 include(":imageprocessing")
  

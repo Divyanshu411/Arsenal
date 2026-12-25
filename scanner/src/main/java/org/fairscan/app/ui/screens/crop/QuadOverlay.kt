@@ -14,6 +14,7 @@
  */
 package org.fairscan.app.ui.screens.crop
 
+import app.arsenal.ui.Arsenal
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.systemGestureExclusion
@@ -36,7 +37,7 @@ fun QuadOverlay(
     displaySize: IntSize,
     modifier: Modifier = Modifier
 ) {
-    val quadColor = MaterialTheme.colorScheme.primary
+    val quadColor = Arsenal.colors.red
     val handleColor = quadColor.copy(alpha = 0.5f)
 
     Canvas(modifier = modifier

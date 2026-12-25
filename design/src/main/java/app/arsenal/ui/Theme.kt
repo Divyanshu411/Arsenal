@@ -20,7 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import uk.akane.omni.R
+import app.arsenal.design.R
 
 data class ArsenalColors(
     val paper: Color,

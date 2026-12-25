@@ -73,6 +73,7 @@ androidComponents {
 }
 
 dependencies {
+    implementation(project(":design"))
     implementation(project(":imageprocessing")) {
         exclude(group = "org.openpnp", module = "opencv")
     }

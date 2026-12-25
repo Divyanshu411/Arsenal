@@ -1,5 +1,6 @@
 package uk.akane.omni.ui.components
 
+import app.arsenal.design.R as DesignR
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -20,7 +21,7 @@ class RulerViewInch @JvmOverloads constructor(
         color = MaterialColors.getColor(this@RulerViewInch, com.google.android.material.R.attr.colorOutline)
         strokeWidth = 2f.dpToPx(context)
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 20f, resources.displayMetrics)
-        typeface = resources.getFont(R.font.dm_mono_medium)
+        typeface = resources.getFont(DesignR.font.dm_mono_medium)
         isAntiAlias = true
     }
 

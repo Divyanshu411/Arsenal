@@ -14,6 +14,7 @@
  */
 package org.fairscan.app.ui.screens.camera
 
+import app.arsenal.ui.Arsenal
 import android.graphics.Bitmap
 import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraMetadata
@@ -243,7 +244,7 @@ fun AnalysisOverlay(liveAnalysisState: LiveAnalysisState, debugMode: Boolean) {
     val maskSize = liveAnalysisState.maskSize ?: return
     val targetQuad = liveAnalysisState.stableQuad
     var displayedQuad by remember { mutableStateOf<Quad?>(null) }
-    val quadColor = MaterialTheme.colorScheme.primary
+    val quadColor = Arsenal.colors.red
 
     LaunchedEffect(targetQuad) {
         if (targetQuad == null) {

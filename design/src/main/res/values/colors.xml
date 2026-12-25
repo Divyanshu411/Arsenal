@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="arsenal_paper">#F4EFDF</color>
+    <color name="arsenal_ink">#171714</color>
+    <color name="arsenal_surface">#FFFDF6</color>
+    <color name="arsenal_red">#ED5B48</color>
+    <color name="arsenal_sky">#83B8E2</color>
+    <color name="arsenal_yellow">#F4CA55</color>
+    <color name="arsenal_leaf">#89B77B</color>
+    <color name="arsenal_muted">#625F55</color>
+</resources>

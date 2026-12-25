@@ -14,6 +14,7 @@
  */
 package org.fairscan.app.ui.screens.crop
 
+import app.arsenal.ui.Arsenal
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
@@ -129,8 +130,8 @@ fun MagnifyingGlass(
 
     val imageBitmap = remember(bitmap) { bitmap.asImageBitmap() }
 
-    val borderColor = MaterialTheme.colorScheme.primary
-    val quadLineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+    val borderColor = Arsenal.colors.red
+    val quadLineColor = Arsenal.colors.red.copy(alpha = 0.8f)
     val backgroundColor = MaterialTheme.colorScheme.background
 
     Canvas(
