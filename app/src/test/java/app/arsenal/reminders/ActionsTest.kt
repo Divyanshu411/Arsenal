@@ -103,3 +103,46 @@ class ActionsTest {
         assertTrue(today(late, at("2026-01-02T15:00")).isEmpty())
     }
 }
+
+class ScheduleChangeTest {
+    private val old = Schedule(listOf(540), since = "2026-01-01T00:00")
+    private val now = LocalDateTime.parse("2026-01-05T14:00")
+
+    @Test fun otherEditsKeepTheStartTime() = assertEquals(
+        old.copy(end = "2026-02-01"),
+        changedSchedule(old, listOf(540), Repeat.Daily, "2026-02-01", now),
+    )
+
+    @Test fun newTimesStartFromNow() = assertEquals(
+        "2026-01-05T14:00",
+        changedSchedule(old, listOf(600), Repeat.Daily, null, now).since,
+    )
+
+    @Test fun newRepeatStartsFromNow() = assertEquals(
+        "2026-01-05T14:00",
+        changedSchedule(old, listOf(540), Repeat.EveryDays(2), null, now).since,
+    )
+
+    @Test fun timesAreSortedWithoutRepeats() = assertEquals(
+        listOf(540, 1260),
+        changedSchedule(null, listOf(1260, 540, 1260), Repeat.Daily, null, now).times,
+    )
+}
+
+class UpcomingEventsTest {
+    private val today = LocalDate.parse("2026-05-10")
+
+    @Test fun nearestFirstAndPassedLast() {
+        val data = AppData(
+            events = listOf(
+                Event("1", "old", "2026-01-01"),
+                Event("2", "birthday", "2000-05-20", yearly = true),
+                Event("3", "now", "2026-05-10"),
+            ),
+        )
+        assertEquals(
+            listOf("now" to 0L, "birthday" to 10L, "old" to null),
+            upcoming(data, today).map { it.first.title to it.second },
+        )
+    }
+}

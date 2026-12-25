@@ -1,6 +1,26 @@
 package app.arsenal.ui
 
+import android.text.format.DateFormat
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -167,5 +187,115 @@ fun SectionHeading(text: String) {
     Column(Modifier.fillMaxWidth()) {
         Text(text, style = MaterialTheme.typography.headlineSmall, color = Arsenal.colors.ink)
         HorizontalDivider(Modifier.padding(top = 8.dp), thickness = 2.dp, color = Arsenal.colors.ink)
+    }
+}
+
+@Composable
+fun Field(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    number: Boolean = false,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { onValueChange(if (number) it.filter(Char::isDigit).take(6) else it) },
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = if (number) {
+            KeyboardOptions(keyboardType = KeyboardType.Number)
+        } else {
+            KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+        },
+        shape = Arsenal.shape,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = Arsenal.colors.surface,
+            unfocusedContainerColor = Arsenal.colors.surface,
+            unfocusedBorderColor = Arsenal.colors.ink,
+            focusedBorderColor = Arsenal.colors.ink,
+        ),
+        modifier = modifier,
+    )
+}
+
+/** A choice that can be on or off; on is filled yellow and marked, so colour is not the only sign. */
+@Composable
+fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
+    val ink = Arsenal.colors.ink
+    Box(
+        Modifier
+            .background(if (selected) Arsenal.colors.yellow else Arsenal.colors.surface, Arsenal.shape)
+            .border(if (selected) Arsenal.border else Arsenal.thinBorder, ink, Arsenal.shape)
+            .clip(Arsenal.shape)
+            .toggleable(selected, role = Role.Checkbox, onValueChange = { onClick() })
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text((if (selected) "✓ " else "") + text, style = MaterialTheme.typography.labelMedium, color = ink)
+    }
+}
+
+/** A dialog in the panel style with a confirm and a cancel button. */
+@Composable
+fun InkDialog(
+    title: String,
+    confirm: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.border(Arsenal.border, Arsenal.colors.ink, Arsenal.shape),
+        shape = Arsenal.shape,
+        containerColor = Arsenal.colors.surface,
+        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+        text = content,
+        confirmButton = { InkButton(confirm, onConfirm) },
+        dismissButton = { InkButton("Cancel", onDismiss, color = Arsenal.colors.surface) },
+    )
+}
+
+/** Shows the chosen date and opens a calendar to change it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DateButton(date: LocalDate?, empty: String, onPick: (LocalDate) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    InkButton(
+        date?.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")) ?: empty,
+        { open = true },
+        color = Arsenal.colors.surface,
+    )
+    if (open) {
+        // The picker counts in UTC days.
+        val state = rememberDatePickerState((date ?: LocalDate.now()).toEpochDay() * DAY_MILLIS)
+        DatePickerDialog(
+            onDismissRequest = { open = false },
+            modifier = Modifier.border(Arsenal.border, Arsenal.colors.ink, Arsenal.shape),
+            shape = Arsenal.shape,
+            confirmButton = {
+                InkButton("OK", {
+                    state.selectedDateMillis?.let { onPick(LocalDate.ofEpochDay(it / DAY_MILLIS)) }
+                    open = false
+                })
+            },
+            dismissButton = { InkButton("Cancel", { open = false }, color = Arsenal.colors.surface) },
+        ) { DatePicker(state) }
+    }
+}
+
+private const val DAY_MILLIS = 86_400_000L
+
+/** A clock; [onPick] gets the minute of the day. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TimeDialog(onPick: (Int) -> Unit, onDismiss: () -> Unit, initial: Int = 540) {
+    val state = rememberTimePickerState(
+        initial / 60, initial % 60, DateFormat.is24HourFormat(LocalContext.current),
+    )
+    InkDialog("Pick a time", "OK", { onPick(state.hour * 60 + state.minute) }, onDismiss) {
+        Column(Modifier.verticalScroll(rememberScrollState())) { TimePicker(state) }
     }
 }

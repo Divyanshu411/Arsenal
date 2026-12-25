@@ -1,0 +1,94 @@
+package app.arsenal.reminders.ui
+
+import android.app.NotificationManager
+import android.content.Context
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import app.arsenal.reminders.AppData
+import app.arsenal.reminders.decode
+import app.arsenal.reminders.encode
+import app.arsenal.reminders.reschedule
+import app.arsenal.store
+import app.arsenal.ui.Arsenal
+import app.arsenal.ui.InkButton
+import app.arsenal.ui.InkDialog
+import app.arsenal.ui.Label
+import app.arsenal.ui.Panel
+import java.time.LocalDateTime
+
+private fun say(context: Context, text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+
+private fun export(context: Context, uri: Uri) {
+    val done = runCatching {
+        // "wt" so that saving over a longer file does not leave its tail behind.
+        context.contentResolver.openOutputStream(uri, "wt")!!.use {
+            it.write(encode(context.store.data.value).toByteArray())
+        }
+    }.isSuccess
+    say(context, if (done) "Backup saved" else "Could not save the backup")
+}
+
+/** Pick a backup, check it, confirm, then replace everything with it. */
+@Composable
+fun ImportButton() {
+    val context = LocalContext.current
+    var chosen by remember { mutableStateOf<AppData?>(null) }
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        chosen = runCatching {
+            context.contentResolver.openInputStream(uri)!!.use { decode(it.readBytes().decodeToString()) }
+        }.getOrNull()
+        if (chosen == null) say(context, "This is not an Arsenal backup")
+    }
+
+    InkButton("Import backup", { open.launch(arrayOf("*/*")) }, color = Arsenal.colors.surface)
+
+    chosen?.let { backup ->
+        InkDialog(
+            title = "Replace everything?",
+            confirm = "Replace",
+            onConfirm = {
+                chosen = null
+                context.getSystemService(NotificationManager::class.java).cancelAll()
+                // Start announcing from now, not from when the backup was made.
+                context.store.replace(backup.copy(lastFired = LocalDateTime.now().toString()))
+                reschedule(context)
+                say(context, "Backup imported")
+            },
+            onDismiss = { chosen = null },
+        ) {
+            Text(
+                "The backup has ${backup.medicines.size} medicines and ${backup.events.size} events. " +
+                    "What is in the app now will be replaced.",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+    }
+}
+
+@Composable
+fun BackupSection() {
+    val context = LocalContext.current
+    val save = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri -> if (uri != null) export(context, uri) }
+
+    Panel(Modifier.fillMaxWidth()) {
+        Label("Backup")
+        Text("Medicines, history and events in one file.", style = MaterialTheme.typography.bodyMedium)
+        if (!context.store.damaged) InkButton("Export backup", { save.launch("arsenal-backup.json") })
+        ImportButton()
+    }
+}

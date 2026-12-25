@@ -101,3 +101,16 @@ fun today(data: AppData, now: LocalDateTime): List<Pair<Dose, TodayState>> =
             else -> TodayState.DUE
         }
     }
+
+/** The schedule after an edit. Only new times or a new repeat restart it from [now]. */
+fun changedSchedule(old: Schedule?, times: List<Int>, repeat: Repeat, end: String?, now: LocalDateTime): Schedule {
+    val sorted = times.distinct().sorted()
+    val same = old != null && old.times.distinct().sorted() == sorted && old.repeat == repeat
+    return Schedule(sorted, if (same) old!!.since else now.toString(), repeat, end)
+}
+
+/** Events with the days left until each, nearest first; null means it has passed and goes last. */
+fun upcoming(data: AppData, today: LocalDate): List<Pair<Event, Long?>> =
+    data.events
+        .map { e -> e to nextOccurrence(e, today)?.let { ChronoUnit.DAYS.between(today, it) } }
+        .sortedWith(compareBy(nullsLast<Long>()) { it.second })

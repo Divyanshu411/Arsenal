@@ -15,6 +15,14 @@ One lightweight personal Android app that replaces several small ones. Personal 
 
 Random tools and calculators are out.
 
+## Home screen (changed 2026-12-25, during the build)
+One tile per group, not one per function:
+- **Medicine:** today's doses, the medicine list, history and backup are all inside it. The next dose and its Taken button show on the tile.
+- **Events**
+- **Tools:** compass, level, ruler, flashlight.
+
+The phone is a Samsung: no alarm clock or other apps it already ships with.
+
 ## Non-goals
 Database, accounts, cloud sync, multiple people, drug information, barcode scanning, home screen widgets, full-screen alarm.
 

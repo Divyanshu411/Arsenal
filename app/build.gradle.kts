@@ -34,6 +34,8 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            // Personal use: sign with the debug key so the release build installs.
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

@@ -12,37 +12,47 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import app.arsenal.reminders.fire
 import app.arsenal.ui.ArsenalTheme
 import app.arsenal.ui.HomeScreen
-import app.arsenal.ui.Page
+import app.arsenal.reminders.ui.EventEditor
+import app.arsenal.reminders.ui.EventsScreen
+import app.arsenal.reminders.ui.MedicineEditor
+import app.arsenal.reminders.ui.MedicineScreen
+import app.arsenal.ui.ToolsScreen
 import uk.akane.omni.ui.MainActivity
 
 sealed interface Screen {
     data object Home : Screen
-    data object Today : Screen
-    data object Cabinet : Screen
+    data object Medicine : Screen
     data object Events : Screen
+    data object Tools : Screen
     data class Editor(val medicineId: String?) : Screen
+    data class EventEditor(val eventId: String?) : Screen
 
     val key: String
         get() = when (this) {
             Home -> "home"
-            Today -> "today"
-            Cabinet -> "cabinet"
+            Medicine -> "medicine"
             Events -> "events"
+            Tools -> "tools"
             is Editor -> "editor:" + medicineId.orEmpty()
+            is EventEditor -> "event:" + eventId.orEmpty()
         }
 
     companion object {
-        fun of(key: String): Screen = when (key) {
-            "today" -> Today
-            "cabinet" -> Cabinet
-            "events" -> Events
-            else ->
-                if (key.startsWith("editor:")) Editor(key.removePrefix("editor:").ifEmpty { null })
-                else Home
+        fun of(key: String): Screen {
+            val id = key.substringAfter(':', "").ifEmpty { null }
+            return when (key.substringBefore(':')) {
+                "medicine" -> Medicine
+                "events" -> Events
+                "tools" -> Tools
+                "editor" -> Editor(id)
+                "event" -> EventEditor(id)
+                else -> Home
+            }
         }
     }
 }
@@ -64,16 +74,27 @@ class ArsenalActivity : ComponentActivity() {
     @Composable
     private fun App() {
         var stack by rememberSaveable { mutableStateOf(listOf(Screen.Home.key)) }
+        // Keeps each screen's tab, search and scroll while another is on top of it.
+        val states = rememberSaveableStateHolder()
         val open = { screen: Screen -> stack = stack + screen.key }
-        val back = { stack = stack.dropLast(1) }
+        val back = {
+            if (stack.size > 1) {
+                states.removeState(stack.lastIndex.toString() + stack.last())
+                stack = stack.dropLast(1)
+            }
+        }
         BackHandler(enabled = stack.size > 1) { back() }
 
-        when (Screen.of(stack.last())) {
-            Screen.Home -> HomeScreen(onOpen = open, onTool = ::openTool)
-            Screen.Today -> Page("Today", back) {}
-            Screen.Cabinet -> Page("Medicines", back) {}
-            Screen.Events -> Page("Events", back) {}
-            is Screen.Editor -> Page("Medicine", back) {}
+        val key = stack.lastIndex.toString() + stack.last()
+        states.SaveableStateProvider(key) {
+            when (val screen = Screen.of(stack.last())) {
+                Screen.Home -> HomeScreen(onOpen = open)
+                Screen.Medicine -> MedicineScreen(back, open)
+                Screen.Events -> EventsScreen(back, open)
+                Screen.Tools -> ToolsScreen(back, ::openTool)
+                is Screen.Editor -> MedicineEditor(screen.medicineId, back)
+                is Screen.EventEditor -> EventEditor(screen.eventId, back)
+            }
         }
     }
 

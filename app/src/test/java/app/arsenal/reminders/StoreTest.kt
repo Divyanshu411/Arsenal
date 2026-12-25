@@ -38,3 +38,15 @@ class StoreTest {
         assertEquals(data, decode(encode(data)))
     }
 }
+
+class StoreReplaceTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    @Test fun importWritesOverADamagedFile() {
+        val f = tmp.newFile().apply { writeText("{not json") }
+        val s = Store(f)
+        s.replace(AppData(medicines = listOf(Medicine("1", "Paracetamol"))))
+        assertEquals("Paracetamol", Store(f).data.value.medicines.single().name)
+        assertTrue(!s.damaged)
+    }
+}

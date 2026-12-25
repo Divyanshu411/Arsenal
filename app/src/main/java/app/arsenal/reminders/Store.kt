@@ -29,6 +29,13 @@ class Store(private val file: File) {
         write(f(state.value))
     }
 
+    /** For a confirmed import, which may replace a damaged file. */
+    @Synchronized
+    fun replace(next: AppData) {
+        write(next)
+        damaged = false
+    }
+
     private fun write(next: AppData) {
         val temp = File(file.path + ".tmp")
         temp.writeText(encode(next))
