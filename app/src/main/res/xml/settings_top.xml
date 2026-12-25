@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+        android:title="@string/compass"
+        android:layout="@layout/preference_cate">
+
+        <SwitchPreferenceCompat
+            android:icon="@drawable/ic_coordinate_format"
+            android:key="coordinate"
+            android:title="@string/settings_coordinate_format"
+            android:summary="@string/settings_coordinate_format_desc"
+            android:layout="@layout/preference_basic_top"
+            android:widgetLayout="@layout/preference_switch_widget"
+            />
+
+        <SwitchPreferenceCompat
+            android:icon="@drawable/ic_true_north"
+            android:key="true_north"
+            android:title="@string/settings_true_north"
+            android:layout="@layout/preference_basic_down"
+            android:widgetLayout="@layout/preference_switch_widget"
+            />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/universal"
+        android:layout="@layout/preference_cate">
+
+        <SwitchPreferenceCompat
+            android:icon="@drawable/ic_vibration"
+            android:key="haptic_feedback"
+            android:title="@string/settings_haptic_feedback"
+            android:layout="@layout/preference_basic_single"
+            android:widgetLayout="@layout/preference_switch_widget"
+            app:defaultValue="true"
+            />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/about"
+        android:layout="@layout/preference_cate">
+
+        <Preference
+            android:icon="@drawable/ic_omni"
+            android:key="version"
+            android:layout="@layout/preference_basic_top"
+            android:summary="@string/settings_unknown_version"
+            android:title="@string/app_name" />
+
+        <Preference
+            android:icon="@drawable/ic_group"
+            android:key="author"
+            android:layout="@layout/preference_basic_down"
+            android:summary="@string/author"
+            android:title="@string/settings_author_name" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>
