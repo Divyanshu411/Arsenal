@@ -4,33 +4,32 @@
 One lightweight personal Android app ("Arsenal") replacing several small ones. Personal use only, so licences are not checked. Kotlin + Jetpack Compose, built on Omni (https://github.com/FoedusProgramme/Omni, commit 0e94710). The user's phone is a Samsung: no alarm clock or other apps it already ships with.
 
 ## Done
-Plan 1 is built on branch `arsenal` (local git, never push): manga restyle, grid home, medicine (tablet/pill/liquid) and event reminders, backup, compass/level/ruler/flashlight, release APK. Tested on the emulator only.
+Plans 1 and 2 are built on branch `arsenal` (local git, never push). Tested on the emulator only.
+- Home: every tool is a tile in one grid; hold a tile to move it (order kept in SharedPreferences "home").
+- Medicine and event reminders, backup, compass/level/ruler/flashlight, manga look.
+- Wheel: per-option colours, background takes the winning colour, sliders for repeats, spin length, speed.
+- Password/passphrase generator (from KeePassDX).
+- Scanner: FairScan 2.5.0 in modules `scanner/` and `imageprocessing/`, keeps its own look, light only.
+- AGP 9.5, Kotlin 2.4, compileSdk 37. Release APK about 26.5 MB (4 MB without the scanner).
 
 ## Pointers
 - Spec: `docs/superpowers/specs/2026-12-25-arsenal-design.md`
-- Plan 1 (done): `docs/superpowers/plans/2026-12-25-arsenal-reminders.md`
+- Plans: `docs/superpowers/plans/`
 - Look: `MANGA_DESIGN_GUIDE.md`, `manga-design-reference.html` / `.png`
-- APK: `app/build/outputs/apk/release/app-release.apk`
-- **Plan 2 (next, not built):** `docs/superpowers/plans/2026-12-25-arsenal-remaining-tools.md`: spin wheel, password generator, document scanner. Ask before the scanner part (the Samsung camera already scans).
-- Plan 2 sources: https://github.com/Gosunet/wheel-cmp (archived), https://github.com/Kunzisoft/KeePassDX
-- Plan 3 source: https://github.com/pynicolas/FairScan
+- APK: `app/build/outputs/apk/release/app-release.apk` (arm64 only)
+- FairScan source: https://github.com/pynicolas/FairScan at a6f0a07
 
 ## Environment
 - `JAVA_HOME=C:/Users/divya/.jdks/openjdk-19.0.2`; SDK in `%LOCALAPPDATA%/Android/Sdk`; emulator AVD `Pixel_10_Pro_XL`.
 - `./gradlew testDebugUnitTest assembleRelease`
+- On the emulator add `-PemulatorAbi=x86_64`, or the release build has no native libraries for it.
+- The first build downloads the scanner's segmentation model from GitHub.
 
 ## Next
-1. The user installs on the phone (USB debugging), tests a reminder with the phone locked, and sets Arsenal to "Never sleeping apps" in Samsung battery settings.
-2. Ask whether to drop the flashlight (Samsung has one) and the planned scanner (Samsung camera scans).
-3. Execute Plan 2: Tasks 1-3 (wheel, password), then 4-6 (scanner) if the user wants it.
+1. The user installs on the phone (USB debugging) and tests: a reminder with the phone locked, a camera scan, text recognition, the compass Quick Settings tile.
+2. Set Arsenal to "Never sleeping apps" in Samsung battery settings.
 
-## Open minor issues (from the final review)
-- A damaged data file stops reminders without a notification.
-- Saves are not forced to disk; a full disk would crash and leave no next alarm.
-- Nothing is scheduled if the only item is over 400 days away.
-- Tapping a notification can open a second copy of the screen.
-- Deleting a medicine leaves its notification up.
-- A last day in the past is accepted without a warning.
-- A snooze ending over 2 hours late shows "Missed" as it rings.
-- A blocked "Medicine doses" notification channel is not detected.
-- History lists only marked doses, not missed ones.
+## Not verified
+- Scanner: camera capture and OCR (only photo import, corners, PDF save and share were tried).
+- Password copy: that the clipboard preview hides it.
+- Wheel: speed/duration sliders by eye, wheel rename/delete, 20 options, landscape.
