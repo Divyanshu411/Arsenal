@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import app.arsenal.reminders.Store
 import app.arsenal.reminders.createChannels
+import org.fairscan.app.AppContainerHolder
 import java.io.File
 
 class ArsenalApp : Application() {
@@ -12,6 +13,7 @@ class ArsenalApp : Application() {
     override fun onCreate() {
         super.onCreate()
         createChannels(this)
+        AppContainerHolder.init(this)
     }
 }
 

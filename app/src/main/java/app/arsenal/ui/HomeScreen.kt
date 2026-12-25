@@ -1,6 +1,7 @@
 package app.arsenal.ui
 
 import android.content.Context
+import android.content.Intent
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,7 +57,10 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import uk.akane.omni.R
 
-/** A tool: ours has a [screen]; Omni's are known by their place in its own list, [omni]. */
+/**
+ * A tool: ours has a [screen], or an [activity] of its own; Omni's are known by their place in
+ * its own list, [omni].
+ */
 private class Tool(
     val id: String,
     val name: String,
@@ -64,6 +68,7 @@ private class Tool(
     val icon: Int,
     val screen: Screen? = null,
     val omni: Int = -1,
+    val activity: Class<*>? = null,
 )
 
 private val tools = listOf(
@@ -73,6 +78,7 @@ private val tools = listOf(
     Tool("flashlight", "Flashlight", "Light it up.", R.drawable.ic_art_flashlight, omni = 3),
     Tool("wheel", "Wheel", "Let fate pick.", R.drawable.ic_art_wheel, Screen.Wheel),
     Tool("password", "Password", "Make a strong one.", R.drawable.ic_art_password, Screen.Password),
+    Tool("scanner", "Scanner", "Paper into PDF.", R.drawable.ic_art_scanner, activity = org.fairscan.app.MainActivity::class.java),
 )
 
 private val TILE_HEIGHT = 176.dp
@@ -156,7 +162,13 @@ fun HomeScreen(onOpen: (Screen) -> Unit, onTool: (Int) -> Unit) {
                     else -> tools.first { it.id == id }.let { tool ->
                         Panel(
                             tile,
-                            onClick = { tool.screen?.let(onOpen) ?: onTool(tool.omni) },
+                            onClick = {
+                                when {
+                                    tool.screen != null -> onOpen(tool.screen)
+                                    tool.activity != null -> context.startActivity(Intent(context, tool.activity))
+                                    else -> onTool(tool.omni)
+                                }
+                            },
                             inner = hold.fillMaxWidth().heightIn(min = TILE_HEIGHT),
                         ) {
                             ArtIcon(tool.icon, 72.dp)

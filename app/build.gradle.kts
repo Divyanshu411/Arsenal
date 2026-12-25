@@ -23,14 +23,17 @@ android {
         applicationId = "app.arsenal"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
+            // The scanner's native libraries are large, so only the phone's own kind is shipped.
+            // Add -PemulatorAbi=x86_64 to try a release build on an emulator.
+            ndk.abiFilters += listOfNotNull("arm64-v8a", findProperty("emulatorAbi") as String?)
             isMinifyEnabled = true
             isShrinkResources = true
             // Personal use: sign with the debug key so the release build installs.
@@ -41,6 +44,7 @@ android {
             )
         }
         debug {
+            ndk.abiFilters += listOf("arm64-v8a", "x86_64")
             applicationIdSuffix = ".debug"
         }
     }
@@ -49,6 +53,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    // Compressed in the APK: a smaller download for a larger install.
+    packaging.jniLibs.useLegacyPackaging = true
 
     // https://gitlab.com/IzzyOnDroid/repo/-/issues/491
     dependenciesInfo {
@@ -92,6 +99,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.reorderable)
     implementation(libs.nbvcxz)
+    implementation(project(":scanner"))
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
