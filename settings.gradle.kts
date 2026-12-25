@@ -19,6 +19,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Omni"
+rootProject.name = "Arsenal"
 include(":app")
  

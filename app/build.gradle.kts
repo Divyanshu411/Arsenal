@@ -18,7 +18,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "uk.akane.omni"
+        applicationId = "app.arsenal"
         minSdk = 26
         targetSdk = 36
         versionCode = 4

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Omni</string>
+    <string name="app_name">Arsenal</string>
     <string name="north">北</string>
     <string name="northeast">东北</string>
     <string name="south">南</string>
