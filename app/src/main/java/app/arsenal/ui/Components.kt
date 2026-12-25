@@ -63,6 +63,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.Role
@@ -352,8 +354,14 @@ fun TimeDialog(onPick: (Int) -> Unit, onDismiss: () -> Unit, initial: Int = 540)
 
 /** A drawn icon beside its words; the words carry the meaning. */
 @Composable
-fun ArtIcon(@DrawableRes res: Int, size: Dp = 48.dp) {
-    Image(painterResource(res), contentDescription = null, Modifier.size(size))
+fun ArtIcon(@DrawableRes res: Int, size: Dp = 48.dp, greyed: Boolean = false) {
+    Image(
+        painterResource(res),
+        contentDescription = null,
+        Modifier.size(size),
+        alpha = if (greyed) 0.55f else 1f,
+        colorFilter = if (greyed) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,
+    )
 }
 
 /** One of a set of pictures, filled yellow and outlined heavier when chosen. */

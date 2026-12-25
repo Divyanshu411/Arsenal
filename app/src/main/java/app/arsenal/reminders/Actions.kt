@@ -44,6 +44,24 @@ fun snooze(data: AppData, dose: Dose, now: LocalDateTime, minutes: Long = 10): A
     return data.copy(snoozes = others + Snooze(dose.medicineId, dose.due.toString(), until.toString()))
 }
 
+/** Marks a medicine as used up. */
+fun finish(data: AppData, id: String): AppData = data.copy(
+    medicines = data.medicines.map { if (it.id == id) it.copy(finished = true) else it },
+    snoozes = data.snoozes.filterNot { it.medicineId == id },
+)
+
+/** Brings a finished medicine back. Its reminders count from [now], so the gap is not "missed". */
+fun restore(data: AppData, id: String, now: LocalDateTime): AppData = data.copy(
+    medicines = data.medicines.map { m ->
+        if (m.id != id) return@map m
+        val schedule = m.schedule?.let {
+            // The every-N-days cycle keeps counting from where it did.
+            it.copy(since = now.toString(), anchor = it.anchor ?: it.since.take(10))
+        }
+        m.copy(finished = false, schedule = schedule)
+    },
+)
+
 /** A month and year as printed on the pack means the last day of that month. */
 fun expiryFromMonth(year: Int, month: Int): LocalDate = YearMonth.of(year, month).atEndOfMonth()
 
@@ -83,10 +101,10 @@ fun streak(data: AppData, today: LocalDate): Int {
     return minOf(count, HISTORY_DAYS.toInt())
 }
 
-/** Name search, earliest expiry first, no expiry last. */
+/** Search by name or purpose, earliest expiry first, no expiry last. */
 fun cabinet(data: AppData, query: String): List<Medicine> =
     data.medicines
-        .filter { it.name.contains(query.trim(), ignoreCase = true) }
+        .filter { m -> listOf(m.name, m.purpose).any { it.contains(query.trim(), ignoreCase = true) } }
         .sortedWith(compareBy<Medicine, String?>(nullsLast<String>()) { it.expiry }.thenBy { it.name.lowercase() })
 
 enum class TodayState { UPCOMING, DUE, MISSED, TAKEN, SKIPPED }

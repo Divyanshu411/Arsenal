@@ -15,7 +15,7 @@ import app.arsenal.store
 import app.arsenal.ui.Chip
 import app.arsenal.ui.Page
 
-private val tabs = listOf("Today", "Medicines", "History")
+private val tabs = listOf("Today", "Storage", "History")
 
 /** Everything about medicine, in one place. */
 @Composable
@@ -30,7 +30,7 @@ fun MedicineScreen(onOpen: (Screen) -> Unit) {
         }
         when (tab) {
             0 -> TodayTab(data, onOpen)
-            1 -> CabinetTab(data, onOpen)
+            1 -> StorageTab(data, onOpen)
             else -> HistoryTab(data)
         }
     }

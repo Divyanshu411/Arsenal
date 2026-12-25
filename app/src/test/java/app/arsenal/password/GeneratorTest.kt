@@ -27,11 +27,4 @@ class GeneratorTest {
     fun everythingExcludedIsAnError() {
         password(8, chosen = false, ignore = "x", consider = "x")
     }
-
-    @Test fun wordCountSurvivesCaseChange() = repeat(500) {
-        val words = String(PassphraseGenerator().generatePassphrase(5, "|", PassphraseGenerator.WordCase.TITLE_CASE))
-            .split("|")
-        assertEquals(5, words.size)
-        assertTrue(words.toString(), words.all { it.first().isUpperCase() })
-    }
 }

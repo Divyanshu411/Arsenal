@@ -50,10 +50,12 @@ fun WheelDial(
     names: List<String>,
     fills: List<Color>,
     rotation: () -> Float,
+    textSize: Int,
     modifier: Modifier = Modifier,
 ) {
     val c = Arsenal.colors
-    val measurer = rememberTextMeasurer()
+    // Room for every slice, so turning does not lay the names out again each frame.
+    val measurer = rememberTextMeasurer(cacheSize = MAX_SLICES)
     val type = MaterialTheme.typography.labelLarge
 
     Canvas(modifier) {
@@ -72,7 +74,7 @@ fun WheelDial(
             val corner = Offset(center.x - radius, center.y - radius)
             val square = Size(radius * 2, radius * 2)
             val room = (radius * 0.64f).toInt().coerceAtLeast(1)
-            val fontSize = (slice * 0.45f).coerceIn(9f, 16f).sp
+            val fontSize = ((slice * 0.45f).coerceIn(7f, 16f) * wheelTextScale(textSize)).sp
             val style = type.copy(color = c.ink, fontSize = fontSize, lineHeight = fontSize)
             rotate(rotation()) {
                 fills.forEachIndexed { i, fill ->

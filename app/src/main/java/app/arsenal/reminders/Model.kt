@@ -15,6 +15,7 @@ enum class MedicineForm(val label: String, val one: String, val many: String) {
     TABLET("Tablet", "tablet", "tablets"),
     PILL("Pill", "pill", "pills"),
     LIQUID("Liquid", "ml", "ml"),
+    SACHET("Sachet", "sachet", "sachets"),
 }
 
 @Serializable
@@ -29,6 +30,11 @@ data class Medicine(
     val lowStockAt: Int = 5,
     val schedule: Schedule? = null,
     val form: MedicineForm = MedicineForm.TABLET,
+    /** What it is for. */
+    val purpose: String = "",
+    val packets: Int? = null,
+    /** Used up: kept in storage, out of sight, and nothing rings for it. */
+    val finished: Boolean = false,
 )
 
 /** "2 pills · 500 mg"; [Medicine.dose] is the strength. */

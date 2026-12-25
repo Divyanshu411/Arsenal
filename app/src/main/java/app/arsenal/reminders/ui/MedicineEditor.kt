@@ -57,6 +57,8 @@ fun MedicineEditor(medicineId: String?, onBack: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(old?.name.orEmpty()) }
     var dose by rememberSaveable { mutableStateOf(old?.dose.orEmpty()) }
     var note by rememberSaveable { mutableStateOf(old?.note.orEmpty()) }
+    var purpose by rememberSaveable { mutableStateOf(old?.purpose.orEmpty()) }
+    var packets by rememberSaveable { mutableStateOf(old?.packets?.toString().orEmpty()) }
     var form by rememberSaveable { mutableStateOf(old?.form ?: MedicineForm.TABLET) }
     // What the stock field showed when the editor opened.
     val stockAtOpen = rememberSaveable { old?.stock?.toString().orEmpty() }
@@ -113,6 +115,8 @@ fun MedicineEditor(medicineId: String?, onBack: () -> Unit) {
             expiry = if (m != null && y != null) expiryFromMonth(y, m).toString() else null,
             stock = stock.toIntOrNull(),
             form = form,
+            purpose = purpose.trim(),
+            packets = packets.toIntOrNull(),
             perDose = perDose.toInt(),
             lowStockAt = lowAt.toIntOrNull() ?: 5,
             schedule = if (remind) {
@@ -129,7 +133,10 @@ fun MedicineEditor(medicineId: String?, onBack: () -> Unit) {
             val saved = if (current == null) {
                 medicine
             } else {
-                medicine.copy(stock = savedStock(medicine.stock, stockAtOpen.toIntOrNull(), current.stock))
+                medicine.copy(
+                    stock = savedStock(medicine.stock, stockAtOpen.toIntOrNull(), current.stock),
+                    finished = current.finished,
+                )
             }
             data.copy(medicines = data.medicines.filterNot { it.id == medicine.id } + saved)
         }
@@ -141,8 +148,9 @@ fun MedicineEditor(medicineId: String?, onBack: () -> Unit) {
 
     Page(if (old == null) "Add medicine" else "Edit medicine", onBack) {
         Field(name, { name = it }, "Name")
+        Field(purpose, { purpose = it }, "What it is for")
         Label("Form")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MedicineForm.entries.forEach { choice ->
                 IconChoice(formIcon(choice), choice.label, form == choice) {
                     // Liquids are counted in ml, so the untouched defaults change with the form.
@@ -164,6 +172,7 @@ fun MedicineEditor(medicineId: String?, onBack: () -> Unit) {
         }
 
         Label("Stock")
+        Field(packets, { packets = it }, "Packets", number = true)
         Field(stock, { stock = it }, "$unit left", number = true)
         Field(lowAt, { lowAt = it }, "Warn at this many ${form.many} left", number = true)
 

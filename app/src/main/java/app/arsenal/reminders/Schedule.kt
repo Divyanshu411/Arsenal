@@ -42,7 +42,7 @@ fun occursOn(s: Schedule, date: LocalDate): Boolean {
 /** Scheduled doses on the days [from]..[to], none before the schedule was set. */
 fun doses(data: AppData, from: LocalDate, to: LocalDate): List<Dose> =
     data.medicines.flatMap { medicine ->
-        val s = medicine.schedule ?: return@flatMap emptyList<Dose>()
+        val s = medicine.schedule?.takeUnless { medicine.finished } ?: return@flatMap emptyList<Dose>()
         val since = LocalDateTime.parse(s.since)
         days(from, to).filter { occursOn(s, it) }
             .flatMap { date -> s.times.asSequence().map { Dose(medicine.id, minuteOfDay(date, it)) } }
@@ -67,7 +67,8 @@ fun dueBetween(data: AppData, after: LocalDateTime, upTo: LocalDateTime): List<D
 
     val logged = data.log.map { it.medicineId to it.due }.toSet()
     val snoozed = data.snoozes.map { it.medicineId to it.due }.toSet()
-    val medicineIds = data.medicines.map { it.id }.toSet()
+    val inUse = data.medicines.filterNot { it.finished }
+    val medicineIds = inUse.map { it.id }.toSet()
 
     val scheduled = doses(data, after.toLocalDate(), upTo.toLocalDate())
         .filter {
@@ -91,7 +92,7 @@ fun dueBetween(data: AppData, after: LocalDateTime, upTo: LocalDateTime): List<D
         }
     }
 
-    val expiry = data.medicines.flatMap { m ->
+    val expiry = inUse.flatMap { m ->
         val date = m.expiry?.let(LocalDate::parse) ?: return@flatMap emptyList<Due.ExpiryDue>()
         expiryNoticeDays
             .map { Due.ExpiryDue(m.id, it, minuteOfDay(date.minusDays(it.toLong()), EXPIRY_NOTICE_MINUTE)) }
@@ -117,6 +118,6 @@ fun nextAlarm(data: AppData, now: LocalDateTime): LocalDateTime? {
     val end = now.plusDays(LOOK_AHEAD_DAYS)
     dueBetween(data, now, end).firstOrNull()?.let { return it.at }
     // Something may lie further off than the search reaches: wake then and look again.
-    val more = data.events.isNotEmpty() || data.medicines.any { it.schedule != null || it.expiry != null }
+    val more = data.events.isNotEmpty() || data.medicines.any { !it.finished && (it.schedule != null || it.expiry != null) }
     return end.takeIf { more }
 }

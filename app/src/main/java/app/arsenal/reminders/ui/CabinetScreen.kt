@@ -1,5 +1,10 @@
 package app.arsenal.reminders.ui
 
+import java.time.LocalDateTime
+import app.arsenal.reminders.restore
+import app.arsenal.reminders.finish
+import app.arsenal.reminders.edit
+import androidx.compose.ui.platform.LocalContext
 import uk.akane.omni.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -33,9 +38,12 @@ import app.arsenal.ui.Stamp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
+/** Every medicine owned; finished ones wait in a list that is closed until asked for. */
 @Composable
-fun CabinetTab(data: AppData, onOpen: (Screen) -> Unit) {
+fun StorageTab(data: AppData, onOpen: (Screen) -> Unit) {
+    val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
+    var showFinished by rememberSaveable { mutableStateOf(false) }
 
     InkButton(
         "Add medicine", { onOpen(Screen.Editor(null)) },
@@ -47,32 +55,53 @@ fun CabinetTab(data: AppData, onOpen: (Screen) -> Unit) {
         }
     } else {
         Field(query, { query = it }, "Search")
-        val shown = cabinet(data, query)
-        if (shown.isEmpty()) Text("No medicine matches.", style = MaterialTheme.typography.bodyLarge)
-        shown.forEach { MedicineRow(it) { onOpen(Screen.Editor(it.id)) } }
+        val (finished, owned) = cabinet(data, query).partition { it.finished }
+        if (owned.isEmpty() && query.isNotBlank() && finished.isEmpty()) {
+            Text("No medicine matches.", style = MaterialTheme.typography.bodyLarge)
+        }
+        owned.forEach { m ->
+            MedicineRow(m, "Mark finished", R.drawable.ic_ui_check, { onOpen(Screen.Editor(m.id)) }) {
+                edit(context) { finish(it, m.id) }
+            }
+        }
+        if (finished.isNotEmpty()) {
+            InkButton(
+                (if (showFinished) "Hide finished" else "Finished") + " · ${finished.size}",
+                { showFinished = !showFinished },
+                Modifier.fillMaxWidth(), color = Arsenal.colors.surface, icon = R.drawable.ic_ui_list,
+            )
+            if (showFinished) finished.forEach { m ->
+                MedicineRow(m, "Restore", R.drawable.ic_ui_undo, { onOpen(Screen.Editor(m.id)) }) {
+                    edit(context) { restore(it, m.id, LocalDateTime.now()) }
+                }
+            }
+        }
     }
     BackupSection()
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MedicineRow(m: Medicine, onClick: () -> Unit) {
+private fun MedicineRow(m: Medicine, action: String, actionIcon: Int, onClick: () -> Unit, onAction: () -> Unit) {
     val expiry = expiryState(m, LocalDate.now())
-    Panel(Modifier.fillMaxWidth(), onClick = onClick) {
-        ArtIcon(formIcon(m.form))
+    Panel(Modifier.fillMaxWidth(), color = if (m.finished) Arsenal.colors.paper else Arsenal.colors.surface, onClick = onClick) {
+        ArtIcon(formIcon(m.form), greyed = m.finished)
         Text(m.name, style = MaterialTheme.typography.titleLarge)
+        if (m.purpose.isNotBlank()) Text("For " + m.purpose, style = MaterialTheme.typography.bodyLarge)
         Text(doseLine(m), style = MaterialTheme.typography.bodyMedium)
         val facts = listOfNotNull(
             m.expiry?.let { "Exp " + LocalDate.parse(it).format(DateTimeFormatter.ofPattern("MM/yyyy")) },
+            m.packets?.let { "$it ${if (it == 1) "packet" else "packets"}" },
             m.stock?.let { "$it ${if (it == 1) m.form.one else m.form.many} left" },
         )
         if (facts.isNotEmpty()) Label(facts.joinToString("  ·  "))
-        if (expiry == ExpiryState.EXPIRED || expiry == ExpiryState.SOON || isLow(m)) {
+        if (!m.finished && (expiry == ExpiryState.EXPIRED || expiry == ExpiryState.SOON || isLow(m))) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (expiry == ExpiryState.EXPIRED) Stamp("Expired", Arsenal.colors.red)
                 if (expiry == ExpiryState.SOON) Stamp("Expires soon", Arsenal.colors.yellow)
                 if (isLow(m)) Stamp("Low stock", Arsenal.colors.sky)
             }
         }
+        InkButton(action, onAction, color = Arsenal.colors.surface, icon = actionIcon)
     }
 }

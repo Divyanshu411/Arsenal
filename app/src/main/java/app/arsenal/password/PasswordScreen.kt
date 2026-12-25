@@ -36,63 +36,47 @@ import kotlin.math.roundToInt
 
 /** What to make; only these are remembered, never what was made. */
 private data class Options(
-    val phrase: Boolean = false,
     val length: Int = 16,
     val upper: Boolean = true,
     val lower: Boolean = true,
     val digits: Boolean = true,
     val symbols: Boolean = true,
     val noLookAlikes: Boolean = true,
-    val words: Int = 5,
-    val separator: String = "-",
-    val case: PassphraseGenerator.WordCase = PassphraseGenerator.WordCase.LOWER_CASE,
 )
 
 private fun load(context: Context): Options {
     val p = context.getSharedPreferences("password", Context.MODE_PRIVATE)
     val d = Options()
     return Options(
-        p.getBoolean("phrase", d.phrase),
         p.getInt("length", d.length),
         p.getBoolean("upper", d.upper),
         p.getBoolean("lower", d.lower),
         p.getBoolean("digits", d.digits),
         p.getBoolean("symbols", d.symbols),
         p.getBoolean("noLookAlikes", d.noLookAlikes),
-        p.getInt("words", d.words),
-        p.getString("separator", d.separator) ?: d.separator,
-        PassphraseGenerator.WordCase.getByOrdinal(p.getInt("case", 0)),
     )
 }
 
 private fun save(context: Context, o: Options) {
     context.getSharedPreferences("password", Context.MODE_PRIVATE).edit()
-        .putBoolean("phrase", o.phrase)
         .putInt("length", o.length)
         .putBoolean("upper", o.upper)
         .putBoolean("lower", o.lower)
         .putBoolean("digits", o.digits)
         .putBoolean("symbols", o.symbols)
         .putBoolean("noLookAlikes", o.noLookAlikes)
-        .putInt("words", o.words)
-        .putString("separator", o.separator)
-        .putInt("case", o.case.ordinal)
         .apply()
 }
 
 private fun generate(o: Options): Result<String> = runCatching {
-    if (o.phrase) {
-        String(PassphraseGenerator().generatePassphrase(o.words, o.separator, o.case))
-    } else {
-        String(
-            PasswordGenerator().generatePassword(
-                o.length, o.upper, o.lower, o.digits,
-                minus = false, underline = false, space = false, specials = o.symbols,
-                brackets = false, extended = false, considerChars = "", ignoreChars = "",
-                atLeastOneFromEach = true, excludeAmbiguousChar = o.noLookAlikes,
-            ),
-        )
-    }
+    String(
+        PasswordGenerator().generatePassword(
+            o.length, o.upper, o.lower, o.digits,
+            minus = false, underline = false, space = false, specials = o.symbols,
+            brackets = false, extended = false, considerChars = "", ignoreChars = "",
+            atLeastOneFromEach = true, excludeAmbiguousChar = o.noLookAlikes,
+        ),
+    )
 }
 
 /** Copies without the text showing in the clipboard preview. */
@@ -123,11 +107,6 @@ fun PasswordScreen() {
     }
 
     Page("Password") {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("Password", !options.phrase) { change(options.copy(phrase = false)) }
-            Chip("Passphrase", options.phrase) { change(options.copy(phrase = true)) }
-        }
-
         Panel(Modifier.fillMaxWidth(), color = Arsenal.colors.yellow) {
             val made = result.getOrNull()
             if (made == null) Label("Cannot make one")
@@ -144,33 +123,13 @@ fun PasswordScreen() {
             }
         }
 
-        if (options.phrase) {
-            Count("Words", options.words, 3..10) { change(options.copy(words = it)) }
-            Label("Between words")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("-" to "Dash", " " to "Space", "." to "Dot", "_" to "Underscore").forEach { (mark, name) ->
-                    Chip(name, options.separator == mark) { change(options.copy(separator = mark)) }
-                }
-            }
-            Label("Letters")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    PassphraseGenerator.WordCase.LOWER_CASE to "lower",
-                    PassphraseGenerator.WordCase.UPPER_CASE to "UPPER",
-                    PassphraseGenerator.WordCase.TITLE_CASE to "Title",
-                ).forEach { (case, name) ->
-                    Chip(name, options.case == case) { change(options.copy(case = case)) }
-                }
-            }
-        } else {
-            Count("Length", options.length, 8..64) { change(options.copy(length = it)) }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("A–Z", options.upper) { change(options.copy(upper = !options.upper)) }
-                Chip("a–z", options.lower) { change(options.copy(lower = !options.lower)) }
-                Chip("0–9", options.digits) { change(options.copy(digits = !options.digits)) }
-                Chip("!@#", options.symbols) { change(options.copy(symbols = !options.symbols)) }
-                Chip("Skip look-alikes", options.noLookAlikes) { change(options.copy(noLookAlikes = !options.noLookAlikes)) }
-            }
+        Count("Length", options.length, 8..64) { change(options.copy(length = it)) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("A–Z", options.upper) { change(options.copy(upper = !options.upper)) }
+            Chip("a–z", options.lower) { change(options.copy(lower = !options.lower)) }
+            Chip("0–9", options.digits) { change(options.copy(digits = !options.digits)) }
+            Chip("!@#", options.symbols) { change(options.copy(symbols = !options.symbols)) }
+            Chip("Skip look-alikes", options.noLookAlikes) { change(options.copy(noLookAlikes = !options.noLookAlikes)) }
         }
     }
 }

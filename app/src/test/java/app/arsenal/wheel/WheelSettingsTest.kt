@@ -37,7 +37,17 @@ class WheelSettingsTest {
 
     @Test fun repeatsNeverMakeTooManySlices() {
         for (n in 2..MAX_OPTIONS) assertTrue(wheel(n, repeats = 99).slices().size <= MAX_SLICES)
-        assertEquals(6, wheel(2, repeats = 99).slices().size / 2)
+        assertEquals(10, wheel(2, repeats = 99).slices().size / 2)
+    }
+
+    @Test fun aWheelHoldsFiftyOptionsAndAHundredSlices() {
+        assertEquals(50, MAX_OPTIONS)
+        assertEquals(100, wheel(50, repeats = 2).slices().size)
+    }
+
+    @Test fun textSizeSurvivesASaveAndLoad() {
+        val data = AppData(wheels = listOf(wheel(2).copy(textSize = 5)))
+        assertEquals(5, decode(encode(data))!!.wheels.single().textSize)
     }
 
     @Test fun longerAndFasterSpinsTurnMore() {

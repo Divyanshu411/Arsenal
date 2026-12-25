@@ -10,7 +10,7 @@ import java.util.Random
 
 class WheelTest {
     @Test fun stopsOnThePickedSlice() {
-        for (n in 2..20) for (i in 0 until n) for (j in listOf(-0.45f, 0f, 0.45f))
+        for (n in 2..MAX_SLICES) for (i in 0 until n) for (j in listOf(-0.45f, 0f, 0.45f))
             assertEquals(i, indexAt(targetRotation(1234.5f, i, n, 3, j), n))
     }
 

@@ -32,4 +32,5 @@ fun formIcon(form: MedicineForm): Int = when (form) {
     MedicineForm.TABLET -> R.drawable.ic_art_tablet
     MedicineForm.PILL -> R.drawable.ic_art_pill
     MedicineForm.LIQUID -> R.drawable.ic_art_liquid
+    MedicineForm.SACHET -> R.drawable.ic_art_sachet
 }

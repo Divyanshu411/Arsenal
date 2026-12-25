@@ -147,7 +147,7 @@ fun WheelScreen() {
         Column(Modifier.fillMaxWidth()) {
             Label((wheel?.name ?: "Spin the wheel") + if (winner != null) " · picked ✦" else "")
             Text(
-                if (under >= 0) options[under] else "Who decides?",
+                if (under >= 0) options[under] else if (ready) "Who decides?" else "Add options",
                 style = type.displayMedium,
                 color = colors.ink,
                 // The pick is named only here, so it gets room to be read in full.
@@ -161,23 +161,21 @@ fun WheelScreen() {
             WheelDial(
                 names = slices.map { options[it] },
                 fills = slices.map(fillOf),
+                textSize = wheel?.textSize ?: 3,
                 rotation = { rotation.value },
                 modifier = Modifier
                     .size(min(maxWidth, maxHeight))
-                    .clickable(enabled = !spinning && ready, onClickLabel = "Spin", indication = null, interactionSource = null) { spin() },
+                    // The wheel is the spin button; an empty one opens the options.
+                    .clickable(
+                        enabled = !spinning,
+                        onClickLabel = if (ready) "Spin" else "Add options",
+                        role = Role.Button,
+                        indication = null,
+                        interactionSource = null,
+                    ) { if (ready) spin() else sheet = Sheet.OPTIONS }
+                    .semantics { contentDescription = "Wheel" },
             )
         }
-
-        InkButton(
-            when {
-                spinning -> "Spinning…"
-                ready -> "Spin it"
-                else -> "Add options"
-            },
-            { if (ready) spin() else sheet = Sheet.OPTIONS },
-            Modifier.fillMaxWidth(),
-            icon = if (ready) R.drawable.ic_ui_spin else R.drawable.ic_ui_add,
-        )
 
         if (context.store.damaged) {
             Panel(Modifier.fillMaxWidth(), color = colors.red) {
@@ -353,6 +351,8 @@ private fun SettingsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit) {
         val now = (wheel?.repeats ?: 1).coerceIn(1, most)
         Setting("Repeat slices", now, 1..most, { "× $it · ${options.size * it} slices" }) { v -> onEdit { it.copy(repeats = v) } }
     }
+    val size = wheel?.textSize ?: 3
+    Setting("Text size", size, 1..7, { "${(wheelTextScale(it) * 100).roundToInt()}%" }) { v -> onEdit { it.copy(textSize = v) } }
     Setting("Spin length", wheel?.seconds ?: 4, 2..12, { "$it seconds" }) { v -> onEdit { it.copy(seconds = v) } }
     Setting("Speed", wheel?.speed ?: 3, 1..5, { listOf("Lazy", "Easy", "Lively", "Fast", "Wild")[it - 1] }) { v ->
         onEdit { it.copy(speed = v) }

@@ -8,8 +8,9 @@ Plans 1 and 2 are built on branch `arsenal` (local git, never push). Tested on t
 - Home: every tool is a tile in one grid; hold a tile to move it (order kept in SharedPreferences "home").
 - Look rules: icons on buttons (`ic_ui_*`), no helper text, `Arsenal.gap`/`tight` spacing; no on-screen Back on Medicine, Events, Password, Wheel.
 - Medicine and event reminders, backup, compass/level/ruler/flashlight, manga look.
-- Wheel: per-option colours, background takes the winning colour, sliders for repeats, spin length, speed.
-- Password/passphrase generator (from KeePassDX).
+- Wheel: tap it to spin (no button); per-option colours, background takes the winning colour; sliders for repeats, text size, spin length, speed; 50 options, 100 slices.
+- Password generator (from KeePassDX); passphrases removed at the user's request.
+- Medicine tabs: Today, Storage, History. Storage replaced "Medicines": purpose, expiry, packets; "Mark finished" hides it in a greyed list and stops its reminders; Restore brings it back. Forms include sachet.
 - Scanner: FairScan 2.5.0 in modules `scanner/` and `imageprocessing/`, keeps its own look, light only.
 - AGP 9.5, Kotlin 2.4, compileSdk 37. Release APK about 26.5 MB (4 MB without the scanner).
 
@@ -34,4 +35,5 @@ Plans 1 and 2 are built on branch `arsenal` (local git, never push). Tested on t
 - Home medicine tile with a dose due (restyled, not seen on screen).
 - Scanner: camera capture and OCR (only photo import, corners, PDF save and share were tried).
 - Password copy: that the clipboard preview hides it.
-- Wheel: speed/duration sliders by eye, wheel rename/delete, 20 options, landscape.
+- Wheel: speed/duration sliders by eye, wheel rename/delete, 50 options, landscape.
+- Storage on a narrow (360dp) screen; finishing a medicine that has reminders (unit tests only).

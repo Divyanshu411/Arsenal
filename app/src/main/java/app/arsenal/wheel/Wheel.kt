@@ -6,10 +6,10 @@ import java.util.Random
 import kotlin.math.roundToInt
 
 const val MIN_OPTIONS = 2
-const val MAX_OPTIONS = 20
+const val MAX_OPTIONS = 50
 /** Repeating options stops here, so names stay readable. */
-const val MAX_SLICES = 40
-private const val MAX_REPEATS = 6
+const val MAX_SLICES = 100
+private const val MAX_REPEATS = 10
 /** Colours handed out on their own; the rest of the palette is only picked by hand. */
 private const val AUTO_COLORS = 6
 
@@ -24,7 +24,12 @@ data class Wheel(
     val seconds: Int = 4,
     /** 1 slow to 5 fast. */
     val speed: Int = 3,
+    /** 1 small to 7 large; 3 is the normal size. */
+    val textSize: Int = 3,
 )
+
+/** How much [Wheel.textSize] enlarges the names: a half to double. */
+fun wheelTextScale(size: Int): Float = (size.coerceIn(1, 7) + 1) * 0.25f
 
 fun Wheel.colorIndex(option: Int): Int = colors.getOrNull(option)
     ?: (option % AUTO_COLORS).let { if (it == 0 && option > 0 && option == options.lastIndex) 1 else it }
