@@ -28,7 +28,7 @@
     <string name="perm_dialog_title">Location</string>
     <string name="decline">No</string>
     <string name="accept">Yes</string>
-    <string name="perm_dialog_text">Toolbox requires your location data in order to display latitude and longitude. That may requires communications with your location provider\'s server. If you select \"no\", you still can use the basic functionalities of compass.</string>
+    <string name="perm_dialog_text">Arsenal requires your location data in order to display latitude and longitude. That may requires communications with your location provider\'s server. If you select \"no\", you still can use the basic functionalities of compass.</string>
     <string name="position_default_text" translatable="false">__.____°</string>
     <string name="settings">Settings</string>
     <string name="settings_app_name">App name</string>
@@ -59,7 +59,7 @@
     <string name="flashlight_warn">Higher brightness may cause burns</string>
     <string name="dms_format" translatable="false">%1$s° %2$s\' %3$s\'\'</string>
     <string name="compass_prompt_title">Notification</string>
-    <string name="compass_prompt_desc">Toolbox requires notification permission in order to post notification for the compass QS tile to survive. If you select no, compass QS tile may not work as expected.</string>
+    <string name="compass_prompt_desc">Arsenal requires notification permission in order to post notification for the compass QS tile to survive. If you select no, compass QS tile may not work as expected.</string>
     <string name="shortcut_short_label_compass">Compass</string>
     <string name="shortcut_long_label_compass">Compass</string>
     <string name="shortcut_short_label_spirit_level">Spirit level</string>

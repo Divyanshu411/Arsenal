@@ -215,6 +215,7 @@ class CompassFragment : BaseFragment(), SensorEventListener, LocationListener,
 
         notActiveMaterialButton.setOnClickListener {
             MaterialAlertDialogBuilder(requireContext())
+                .setBackground(requireContext().getDrawable(R.drawable.manga_panel))
                 .setTitle(resources.getString(R.string.perm_dialog_title))
                 .setMessage(resources.getString(R.string.perm_dialog_text))
                 .setIcon(R.drawable.ic_location_on)
@@ -242,6 +243,7 @@ class CompassFragment : BaseFragment(), SensorEventListener, LocationListener,
 
         if (doNotHaveSensor) {
             MaterialAlertDialogBuilder(requireContext())
+                .setBackground(requireContext().getDrawable(R.drawable.manga_panel))
                 .setTitle(resources.getString(R.string.warning_dialog_title))
                 .setMessage(resources.getString(R.string.warning_dialog_text))
                 .setIcon(R.drawable.ic_warning)
@@ -257,6 +259,7 @@ class CompassFragment : BaseFragment(), SensorEventListener, LocationListener,
             !prefs.getBoolean("isPostNotificationPromptShown" , false) &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             MaterialAlertDialogBuilder(requireContext())
+                .setBackground(requireContext().getDrawable(R.drawable.manga_panel))
                 .setTitle(resources.getString(R.string.compass_prompt_title))
                 .setMessage(resources.getString(R.string.compass_prompt_desc))
                 .setIcon(R.drawable.ic_notifications)

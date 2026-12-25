@@ -1,70 +1,73 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.Omni" parent="Theme.Material3.DynamicColors.DayNight.NoActionBar">
+    <style name="Theme.Omni" parent="Theme.Material3.Light.NoActionBar">
         <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
         <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="o_mr1">shortEdges</item>
-        <item name="fontFamily">@font/hankengrotesk</item>
-        <item name="android:fontFamily">@font/hankengrotesk</item>
+        <item name="android:windowBackground">@color/arsenal_paper</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+        <item name="fontFamily">@font/space_grotesk_family</item>
+        <item name="android:fontFamily">@font/space_grotesk_family</item>
         <item name="viewInflaterClass">uk.akane.omni.logic.ui.ViewCompatInflater</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.App.BottomSheetDialog</item>
         <!-- Work around b/331383944: PreferenceFragmentCompat permanently mutates activity theme (enables vertical scrollbars) -->
         <item name="android:scrollbars">none</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.App.MaterialAlertDialog</item>
+        <item name="shapeAppearanceCornerExtraSmall">@style/ShapeAppearance.Arsenal</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.Arsenal</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.Arsenal</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.Arsenal</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.Arsenal</item>
+        <item name="colorPrimary">@color/arsenal_ink</item>
+        <item name="colorOnPrimary">@color/arsenal_paper</item>
+        <item name="colorPrimaryContainer">@color/arsenal_yellow</item>
+        <item name="colorOnPrimaryContainer">@color/arsenal_ink</item>
+        <item name="colorSecondary">@color/arsenal_ink</item>
+        <item name="colorOnSecondary">@color/arsenal_paper</item>
+        <item name="colorSecondaryContainer">@color/arsenal_leaf</item>
+        <item name="colorOnSecondaryContainer">@color/arsenal_ink</item>
+        <item name="colorTertiary">@color/arsenal_red</item>
+        <item name="colorOnTertiary">@color/arsenal_ink</item>
+        <item name="colorTertiaryContainer">@color/arsenal_sky</item>
+        <item name="colorOnTertiaryContainer">@color/arsenal_ink</item>
+        <item name="colorError">@color/arsenal_red</item>
+        <item name="colorOnError">@color/arsenal_ink</item>
+        <item name="colorErrorContainer">@color/arsenal_red</item>
+        <item name="colorOnErrorContainer">@color/arsenal_ink</item>
+        <item name="android:colorBackground">@color/arsenal_paper</item>
+        <item name="colorOnBackground">@color/arsenal_ink</item>
+        <item name="colorSurface">@color/arsenal_surface</item>
+        <item name="colorOnSurface">@color/arsenal_ink</item>
+        <item name="colorSurfaceVariant">@color/arsenal_paper</item>
+        <item name="colorOnSurfaceVariant">@color/arsenal_ink</item>
+        <item name="colorOutline">@color/arsenal_muted</item>
+        <item name="colorOutlineVariant">@color/arsenal_ink</item>
+        <item name="colorSurfaceInverse">@color/arsenal_ink</item>
+        <item name="colorOnSurfaceInverse">@color/arsenal_paper</item>
+        <item name="colorPrimaryInverse">@color/arsenal_yellow</item>
+        <item name="colorSurfaceDim">@color/arsenal_paper</item>
+        <item name="colorSurfaceBright">@color/arsenal_surface</item>
+        <item name="colorSurfaceContainerLowest">@color/arsenal_surface</item>
+        <item name="colorSurfaceContainerLow">@color/arsenal_surface</item>
+        <item name="colorSurfaceContainer">@color/arsenal_paper</item>
+        <item name="colorSurfaceContainerHigh">@color/arsenal_surface</item>
+        <item name="colorSurfaceContainerHighest">@color/arsenal_paper</item>
     </style>
 
-    <style name="PreV31.Theme.Omni" parent="Base.Theme.Omni">
-        <item name="colorPrimary">@color/md_theme_primary</item>
-        <item name="colorOnPrimary">@color/md_theme_onPrimary</item>
-        <item name="colorPrimaryContainer">@color/md_theme_primaryContainer</item>
-        <item name="colorOnPrimaryContainer">@color/md_theme_onPrimaryContainer</item>
-        <item name="colorSecondary">@color/md_theme_secondary</item>
-        <item name="colorOnSecondary">@color/md_theme_onSecondary</item>
-        <item name="colorSecondaryContainer">@color/md_theme_secondaryContainer</item>
-        <item name="colorOnSecondaryContainer">@color/md_theme_onSecondaryContainer</item>
-        <item name="colorTertiary">@color/md_theme_tertiary</item>
-        <item name="colorOnTertiary">@color/md_theme_onTertiary</item>
-        <item name="colorTertiaryContainer">@color/md_theme_tertiaryContainer</item>
-        <item name="colorOnTertiaryContainer">@color/md_theme_onTertiaryContainer</item>
-        <item name="colorError">@color/md_theme_error</item>
-        <item name="colorOnError">@color/md_theme_onError</item>
-        <item name="colorErrorContainer">@color/md_theme_errorContainer</item>
-        <item name="colorOnErrorContainer">@color/md_theme_onErrorContainer</item>
-        <item name="android:colorBackground">@color/md_theme_background</item>
-        <item name="colorOnBackground">@color/md_theme_onBackground</item>
-        <item name="colorSurface">@color/md_theme_surface</item>
-        <item name="colorOnSurface">@color/md_theme_onSurface</item>
-        <item name="colorSurfaceVariant">@color/md_theme_surfaceVariant</item>
-        <item name="colorOnSurfaceVariant">@color/md_theme_onSurfaceVariant</item>
-        <item name="colorOutline">@color/md_theme_outline</item>
-        <item name="colorOutlineVariant">@color/md_theme_outlineVariant</item>
-        <item name="colorSurfaceInverse">@color/md_theme_inverseSurface</item>
-        <item name="colorOnSurfaceInverse">@color/md_theme_inverseOnSurface</item>
-        <item name="colorPrimaryInverse">@color/md_theme_inversePrimary</item>
-        <item name="colorPrimaryFixed">@color/md_theme_primaryFixed</item>
-        <item name="colorOnPrimaryFixed">@color/md_theme_onPrimaryFixed</item>
-        <item name="colorPrimaryFixedDim">@color/md_theme_primaryFixedDim</item>
-        <item name="colorOnPrimaryFixedVariant">@color/md_theme_onPrimaryFixedVariant</item>
-        <item name="colorSecondaryFixed">@color/md_theme_secondaryFixed</item>
-        <item name="colorOnSecondaryFixed">@color/md_theme_onSecondaryFixed</item>
-        <item name="colorSecondaryFixedDim">@color/md_theme_secondaryFixedDim</item>
-        <item name="colorOnSecondaryFixedVariant">@color/md_theme_onSecondaryFixedVariant</item>
-        <item name="colorTertiaryFixed">@color/md_theme_tertiaryFixed</item>
-        <item name="colorOnTertiaryFixed">@color/md_theme_onTertiaryFixed</item>
-        <item name="colorTertiaryFixedDim">@color/md_theme_tertiaryFixedDim</item>
-        <item name="colorOnTertiaryFixedVariant">@color/md_theme_onTertiaryFixedVariant</item>
-        <item name="colorSurfaceDim">@color/md_theme_surfaceDim</item>
-        <item name="colorSurfaceBright">@color/md_theme_surfaceBright</item>
-        <item name="colorSurfaceContainerLowest">@color/md_theme_surfaceContainerLowest</item>
-        <item name="colorSurfaceContainerLow">@color/md_theme_surfaceContainerLow</item>
-        <item name="colorSurfaceContainer">@color/md_theme_surfaceContainer</item>
-        <item name="colorSurfaceContainerHigh">@color/md_theme_surfaceContainerHigh</item>
-        <item name="colorSurfaceContainerHighest">@color/md_theme_surfaceContainerHighest</item>
-        <item name="materialAlertDialogTheme">@style/ThemeOverlay.App.MaterialAlertDialog</item>
+    <style name="ShapeAppearance.Arsenal" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">4dp</item>
+    </style>
+
+    <!-- Square icon button: the look comes from the drawable, not Material's tint. -->
+    <style name="Widget.Arsenal.ToolButton" parent="Widget.Material3.Button">
+        <item name="android:background">@drawable/manga_button</item>
+        <item name="backgroundTint">@null</item>
+        <item name="iconTint">@color/arsenal_ink</item>
     </style>
 
     <style name="ThemeOverlay.App.MaterialAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog.Centered">
-        <item name="fontFamily">sans-serif</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="fontFamily">@font/space_grotesk_family</item>
+        <item name="android:fontFamily">@font/space_grotesk_family</item>
         <item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.App.Title.Text</item>
         <item name="materialAlertDialogBodyTextStyle">@style/MaterialAlertDialog.App.Body.Text</item>
         <item name="materialAlertDialogTitleIconStyle">@style/MaterialAlertDialog.App.Icon</item>
@@ -93,24 +96,7 @@
     <style name="CompassTextAppearance">
         <item name="android:textSize">22sp</item>
         <item name="android:textColor">?colorOutline</item>
-        <item name="android:textFontWeight">500</item>
-    </style>
-
-    <style name="Base.Night.Theme.Splash" parent="Theme.SplashScreen">
-        <item name="postSplashScreenTheme">@style/Theme.Omni</item>
-    </style>
-    <style name="Base.Day.Theme.Splash" parent="Base.Night.Theme.Splash">
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
-    </style>
-
-    <style name="PreV31Day.Theme.Splash" parent="Base.Day.Theme.Splash">
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <item name="windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
-    </style>
-    <style name="PreV31Night.Theme.Splash" parent="Base.Night.Theme.Splash">
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <item name="windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
+        <item name="android:fontFamily">@font/dm_mono_regular</item>
     </style>
 
     <style name="ThemeOverlay.App.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
@@ -118,9 +104,4 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">?colorSurfaceContainer</item>
     </style>
-
-    <style name="Day.Theme.Splash" parent="PreV31Day.Theme.Splash" />
-    <style name="Night.Theme.Splash" parent="PreV31Night.Theme.Splash" />
-
-    <style name="Theme.Omni" parent="PreV31.Theme.Omni" />
 </resources>

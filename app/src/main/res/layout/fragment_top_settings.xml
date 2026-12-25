@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?colorSurfaceContainer">
+    android:background="@drawable/manga_paper">
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/appbarlayout"
@@ -13,7 +13,7 @@
         android:stateListAnimator="@null"
         app:liftOnScroll="false"
         app:liftOnScrollColor="?colorSurfaceContainer"
-        android:background="?colorSurfaceContainer">
+        android:background="@drawable/manga_paper">
 
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/topAppBar"
@@ -22,7 +22,7 @@
             android:elevation="0dp"
             app:layout_collapseMode="pin"
             app:navigationIcon="@drawable/ic_arrow_back"
-            android:background="?colorSurfaceContainer"
+            android:background="@drawable/manga_paper"
             app:navigationIconTint="?colorOnSurface" />
 
     </com.google.android.material.appbar.AppBarLayout>

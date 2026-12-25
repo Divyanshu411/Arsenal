@@ -84,6 +84,7 @@ class LevelFragment : BaseFragment(), SensorEventListener {
 
         if (doNotHaveSensor) {
             MaterialAlertDialogBuilder(requireContext())
+                .setBackground(requireContext().getDrawable(R.drawable.manga_panel))
                 .setTitle(resources.getString(R.string.warning_dialog_title))
                 .setMessage(resources.getString(R.string.warning_dialog_text))
                 .setIcon(R.drawable.ic_warning)

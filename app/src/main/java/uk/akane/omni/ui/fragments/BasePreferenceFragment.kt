@@ -8,7 +8,6 @@ import android.os.Bundle
 import android.view.View
 import androidx.preference.PreferenceFragmentCompat
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.color.MaterialColors
 import uk.akane.omni.R
 import uk.akane.omni.logic.enableEdgeToEdgePaddingListener
 
@@ -24,7 +23,7 @@ abstract class BasePreferenceFragment : PreferenceFragmentCompat(),
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        view.setBackgroundColor(MaterialColors.getColor(view, com.google.android.material.R.attr.colorSurfaceContainer))
+        view.setBackgroundResource(R.drawable.manga_paper)
         view.findViewById<RecyclerView>(androidx.preference.R.id.recycler_view)!!.enableEdgeToEdgePaddingListener()
     }
 

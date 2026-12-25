@@ -1,9 +1,9 @@
 package uk.akane.omni.ui.fragments
 
+import uk.akane.omni.R
 import android.os.Bundle
 import android.view.View
 import androidx.fragment.app.Fragment
-import com.google.android.material.color.MaterialColors
 import com.google.android.material.transition.MaterialSharedAxis
 
 abstract class BaseFragment : Fragment() {
@@ -21,7 +21,7 @@ abstract class BaseFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         // Overlap colors.
-        view.setBackgroundColor(MaterialColors.getColor(view, com.google.android.material.R.attr.colorSurfaceContainer))
+        view.setBackgroundResource(R.drawable.manga_paper)
     }
 
 }

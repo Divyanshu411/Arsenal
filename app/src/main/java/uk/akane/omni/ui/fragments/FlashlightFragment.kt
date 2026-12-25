@@ -139,6 +139,7 @@ class FlashlightFragment : BaseFragment() {
                     ) {
                     flashlightSlider.isEnabled = false
                     MaterialAlertDialogBuilder(requireContext())
+                .setBackground(requireContext().getDrawable(R.drawable.manga_panel))
                         .setTitle(resources.getString(R.string.flashlight_dialog_title))
                         .setMessage(resources.getString(R.string.flashlight_dialog_text))
                         .setIcon(R.drawable.ic_warning)

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><solid android:color="@color/arsenal_paper" /></shape></item>
+    <item><bitmap android:src="@drawable/manga_dot" android:tileMode="repeat" /></item>
+</layer-list>

@@ -14,8 +14,7 @@
     android:padding="32dp"
     android:clipToPadding="false"
     android:layout_gravity="center"
-    android:background="@drawable/compass_bg"
-    android:backgroundTint="?colorSurface">
+    android:background="@drawable/compass_dial">
 
     <ImageView
         android:id="@+id/inner_indicator_bg"

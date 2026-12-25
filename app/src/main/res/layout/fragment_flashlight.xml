@@ -5,9 +5,10 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:background="?colorSurfaceContainer">
+    android:background="@drawable/manga_paper">
 
     <com.google.android.material.button.MaterialButton
+        style="@style/Widget.Arsenal.ToolButton"
         android:id="@+id/settings_btn"
         android:layout_width="48dp"
         android:layout_height="48dp"
@@ -21,15 +22,12 @@
         app:iconPadding="0dp"
         app:icon="@drawable/ic_settings"
         app:iconSize="24dp"
-        app:backgroundTint="?colorSurface"
-        app:iconTint="?colorOnSurface"
-        app:strokeWidth="1dp"
-        app:strokeColor="?colorSurfaceContainer"
         android:layout_marginStart="24dp"
         android:layout_marginBottom="@dimen/sprt_btn_marginBottom"
         />
 
     <com.google.android.material.button.MaterialButton
+        style="@style/Widget.Arsenal.ToolButton"
         android:id="@+id/sheet_btn"
         android:layout_width="48dp"
         android:layout_height="48dp"
@@ -43,10 +41,6 @@
         app:iconPadding="0dp"
         app:icon="@drawable/ic_flashlight_on"
         app:iconSize="24dp"
-        app:backgroundTint="?colorSurface"
-        app:iconTint="?colorOnSurface"
-        app:strokeWidth="1dp"
-        app:strokeColor="?colorSurfaceContainer"
         android:layout_marginEnd="24dp"
         />
 

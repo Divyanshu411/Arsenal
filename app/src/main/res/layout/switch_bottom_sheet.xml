@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?colorSurfaceContainer">
+    android:background="@drawable/manga_paper">
 
     <com.google.android.material.bottomsheet.BottomSheetDragHandleView
         android:id="@+id/drag_handler"
@@ -16,6 +16,7 @@
         />
 
     <com.google.android.material.button.MaterialButton
+        style="@style/Widget.Arsenal.ToolButton"
         android:id="@+id/compass_btn"
         android:layout_width="56dp"
         android:layout_height="56dp"
@@ -24,11 +25,9 @@
         android:insetRight="0dp"
         android:insetBottom="0dp"
         android:checkable="true"
-        app:backgroundTint="@color/mtrl_btn_bg"
         app:iconPadding="0dp"
         app:icon="@drawable/ic_explorer"
         app:iconSize="28dp"
-        app:iconTint="@color/mtrl_btn_icon"
         app:iconGravity="textStart"
         app:layout_constraintTop_toBottomOf="@id/drag_handler"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -38,6 +37,7 @@
         />
 
     <com.google.android.material.button.MaterialButton
+        style="@style/Widget.Arsenal.ToolButton"
         android:id="@+id/spirit_leveler_btn"
         android:layout_width="56dp"
         android:layout_height="56dp"
@@ -46,11 +46,9 @@
         android:insetRight="0dp"
         android:insetBottom="0dp"
         android:checkable="true"
-        app:backgroundTint="@color/mtrl_btn_bg"
         app:iconPadding="0dp"
         app:icon="@drawable/ic_straighten"
         app:iconSize="28dp"
-        app:iconTint="@color/mtrl_btn_icon"
         app:iconGravity="textStart"
         app:layout_constraintEnd_toStartOf="@id/barometer_btn"
         app:layout_constraintTop_toBottomOf="@id/drag_handler"
@@ -58,6 +56,7 @@
         />
 
     <com.google.android.material.button.MaterialButton
+        style="@style/Widget.Arsenal.ToolButton"
         android:id="@+id/barometer_btn"
         android:layout_width="56dp"
         android:layout_height="56dp"
@@ -66,12 +65,10 @@
         android:insetRight="0dp"
         android:insetBottom="0dp"
         android:checkable="true"
-        app:backgroundTint="@color/mtrl_btn_bg"
         app:iconPadding="0dp"
         app:icon="@drawable/ic_barometer"
         android:visibility="gone"
         app:iconSize="28dp"
-        app:iconTint="@color/mtrl_btn_icon"
         app:iconGravity="textStart"
         app:layout_constraintTop_toBottomOf="@id/drag_handler"
         app:layout_constraintStart_toEndOf="@id/spirit_leveler_btn"
@@ -79,6 +76,7 @@
         />
 
     <com.google.android.material.button.MaterialButton
+        style="@style/Widget.Arsenal.ToolButton"
         android:id="@+id/ruler_btn"
         android:layout_width="56dp"
         android:layout_height="56dp"
@@ -87,11 +85,9 @@
         android:insetRight="0dp"
         android:insetBottom="0dp"
         android:checkable="true"
-        app:backgroundTint="@color/mtrl_btn_bg"
         app:iconPadding="0dp"
         app:icon="@drawable/ic_ruler"
         app:iconSize="28dp"
-        app:iconTint="@color/mtrl_btn_icon"
         app:iconGravity="textStart"
         app:layout_constraintTop_toBottomOf="@id/drag_handler"
         app:layout_constraintStart_toEndOf="@id/barometer_btn"
@@ -99,6 +95,7 @@
         />
 
     <com.google.android.material.button.MaterialButton
+        style="@style/Widget.Arsenal.ToolButton"
         android:id="@+id/flashlight_btn"
         android:layout_width="56dp"
         android:layout_height="56dp"
@@ -107,11 +104,9 @@
         android:insetRight="0dp"
         android:insetBottom="0dp"
         android:checkable="true"
-        app:backgroundTint="@color/mtrl_btn_bg"
         app:iconPadding="0dp"
         app:icon="@drawable/ic_flashlight_on"
         app:iconSize="28dp"
-        app:iconTint="@color/mtrl_btn_icon"
         app:iconGravity="textStart"
         app:layout_constraintTop_toBottomOf="@id/drag_handler"
         app:layout_constraintEnd_toEndOf="parent"

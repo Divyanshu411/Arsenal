@@ -6,6 +6,5 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     tools:context=".ui.MainActivity"
-    android:background="?colorSurfaceContainer"
-    android:backgroundTint="?colorSurfaceContainer"
+    android:background="@drawable/manga_paper"
     android:name="uk.akane.omni.ui.fragments.CompassFragment" />

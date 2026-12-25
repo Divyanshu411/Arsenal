@@ -20,7 +20,7 @@ class RulerView @JvmOverloads constructor(
         color = MaterialColors.getColor(this@RulerView, com.google.android.material.R.attr.colorOutline)
         strokeWidth = 2f.dpToPx(context)
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 20f, resources.displayMetrics)
-        typeface = resources.getFont(R.font.hgm)
+        typeface = resources.getFont(R.font.dm_mono_medium)
         isAntiAlias = true
     }
 

@@ -3,7 +3,6 @@ package uk.akane.omni.logic
 import android.animation.TimeInterpolator
 import android.content.Context
 import android.content.pm.PackageManager
-import android.content.res.Configuration
 import android.graphics.Color
 import android.hardware.SensorManager
 import androidx.core.graphics.Insets
@@ -28,14 +27,9 @@ val Context.isLocationPermissionGranted: Boolean
 			|| doIHavePermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
 
 fun ComponentActivity.enableEdgeToEdgeProperly() {
-	if ((resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-		Configuration.UI_MODE_NIGHT_YES
-	) {
-		enableEdgeToEdge(navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
-	} else {
-		val darkScrim = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
-		enableEdgeToEdge(navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, darkScrim))
-	}
+	// The app is light only: dark icons on both bars, whatever the phone is set to.
+	val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+	enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
 }
 
 fun View.fadOutAnimation(
