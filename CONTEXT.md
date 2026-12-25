@@ -4,7 +4,7 @@
 One lightweight personal Android app ("Arsenal") replacing several small ones. Personal use only, so licences are not checked. Kotlin + Jetpack Compose, built on Omni (https://github.com/FoedusProgramme/Omni, commit 0e94710). The user's phone is a Samsung: no alarm clock or other apps it already ships with.
 
 ## Done
-Plans 1 and 2 are built on branch `arsenal` (local git, never push). Tested on the emulator only.
+Plans 1 and 2 are built on branch `main`, pushed to https://github.com/Divyanshu411/Arsenal (`upstream` is Omni). Tested on the emulator only.
 - Home: every tool is a tile in one grid; hold a tile to move it (order kept in SharedPreferences "home").
 - Look rules: icons on buttons (`ic_ui_*`), no helper text, `Arsenal.gap`/`tight` spacing; no on-screen Back button anywhere in Arsenal or the scanner, forms included (system back gesture).
 - Medicine and event reminders, backup, compass/level/ruler/flashlight, manga look.
@@ -14,6 +14,11 @@ Plans 1 and 2 are built on branch `arsenal` (local git, never push). Tested on t
 - Scanner: FairScan 2.5.0 in modules `scanner/` and `imageprocessing/`, wears Arsenal's look (theme and controls from module `design/`), light only.
 - Torrent: LibreTorrent 4.1.1 in module `torrent/`, keeps its own look (user's choice), light only, so its theme setting does nothing. Its crash reporter and launcher entry were removed; `TorrentApp.init` runs from `ArsenalApp`. It opens magnet links and `.torrent` files.
 - AGP 9.5, Kotlin 2.4, compileSdk 37. Release APK about 36 MB (4 MB without the scanner and torrent).
+
+## Releases
+- Push to `main` runs `.github/workflows/release.yml`: versionCode 100 + run number, release `v<code>`. A local build is code 5, so it cannot install over a released one.
+- Needs the repo secret `SIGNING_KEYSTORE` (the debug keystore) and a public repo (the app reads releases without a token).
+- App side: `app/arsenal/update/`, checks every 6 h; offers a notification while in use, installs otherwise. Test with `-PupdateUrl=...`.
 
 ## Pointers
 - Spec: `docs/superpowers/specs/2026-12-25-arsenal-design.md`
@@ -34,6 +39,7 @@ Plans 1 and 2 are built on branch `arsenal` (local git, never push). Tested on t
 2. Set Arsenal to "Never sleeping apps" in Samsung battery settings.
 
 ## Not verified
+- Updates: tried on the emulator up to Android's "allow installs" prompt; the workflow has not run, silent second update untried.
 - Torrent: a real download (only the list, settings and the Add torrent screen for a made-up magnet were tried), background downloading, RSS.
 - Home medicine tile with a dose due (restyled, not seen on screen).
 - Scanner: OCR, save and share since the restyle (capture, corners, export and settings screens were tried on the emulator).

@@ -1,25 +1,29 @@
-# Omni
-![GitHub](https://img.shields.io/github/license/AkaneFoundation/Omni?style=flat-square&logoColor=white&labelColor=black&color=white)
-![GitHub tag (with filter)](https://img.shields.io/github/v/tag/AkaneFoundation/Omni?style=flat-square&logoColor=white&labelColor=black&color=white)
-[![Static Badge](https://img.shields.io/badge/Telegram-Content?style=flat-square&logo=telegram&logoColor=black&color=white)](https://t.me/AkaneDev)
+# Arsenal
 
-## Features
-- Up-to-date Material 3 design
-- Lightweight, no spyware or bloat
-- Compass with latitude & longitude
-- Spirit Level
-- Ruler
-- Strength adjustable flashlight
+One Android app for everyday tools: medicine and event reminders, spin the wheel, passwords,
+compass, level, ruler, flashlight, document scanner and torrent downloads. Android 8+, arm64.
 
-## Installation
-[<img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroid.png" alt="Get it on IzzyOnDroid" height="80">](https://apt.izzysoft.de/fdroid/index/apk/uk.akane.omni)<br>
-You can download the latest stable version of the app from [GitHub releases](https://github.com/AkaneFoundation/Omni/releases/latest).
+## Install
+Download `arsenal.apk` from the [latest release](https://github.com/Divyanshu411/Arsenal/releases/latest).
+The app then updates itself from new releases; Android asks you to confirm the first update.
+This needs the repository to be public.
+
+## Releasing
+Every push to `main` builds and publishes a new release.
+
+Once, add the signing key as the repository secret `SIGNING_KEYSTORE`
+(Settings, Secrets and variables, Actions). This copies it to the clipboard:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\.android\debug.keystore")) | Set-Clipboard
+```
+
+Keep a copy of that file: without it, installed apps cannot be updated.
 
 ## Building
-To build this app, you will need the latest beta version of [Android Studio](https://developer.android.com/studio) and fast network environment.
+`./gradlew assembleRelease` (add `-PemulatorAbi=x86_64` for an emulator).
 
-## License
-This project is licensed under the GNU General Public License v3.0 - see the [LICENSE](https://github.com/AkaneFoundation/Omni/blob/master/LICENSE) file for details.
-
-## Notice
-- For bug reporting: [Telegram](https://t.me/AkaneDev)
+## Built on
+[Omni](https://github.com/FoedusProgramme/Omni), [FairScan](https://github.com/pynicolas/FairScan),
+[LibreTorrent](https://github.com/proninyaroslav/libretorrent) and
+[KeePassDX](https://github.com/Kunzisoft/KeePassDX). Licensed under the [GPL-3.0](LICENSE).

@@ -24,8 +24,15 @@ android {
         applicationId = "app.arsenal"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.4"
+        // The release workflow passes its run number; a build on this PC stays at 5.
+        val build = (findProperty("buildNumber") as String?)?.toInt()
+        versionCode = build?.let { 100 + it } ?: 5
+        versionName = build?.let { "2.$it" } ?: "1.4"
+        buildConfigField(
+            "String",
+            "UPDATE_URL",
+            "\"${findProperty("updateUrl") ?: "https://api.github.com/repos/Divyanshu411/Arsenal/releases/latest"}\"",
+        )
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -99,6 +106,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.reorderable)
+    implementation("androidx.work:work-runtime-ktx:2.11.2")
     implementation(project(":design"))
     implementation(project(":scanner"))
     implementation(project(":torrent"))
