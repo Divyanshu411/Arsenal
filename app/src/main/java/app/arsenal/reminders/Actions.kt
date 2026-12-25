@@ -3,7 +3,9 @@ package app.arsenal.reminders
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 const val HISTORY_DAYS = 30L
 private const val MISSED_AFTER_HOURS = 2L
@@ -89,8 +91,13 @@ fun cabinet(data: AppData, query: String): List<Medicine> =
 
 enum class TodayState { UPCOMING, DUE, MISSED, TAKEN, SKIPPED }
 
-fun today(data: AppData, now: LocalDateTime): List<Pair<Dose, TodayState>> =
-    dosesOn(data, now.toLocalDate()).map { dose ->
+private const val CARRY_OVER_HOURS = 12L
+
+/** Today's doses, after those of last night that can still be marked. */
+fun today(data: AppData, now: LocalDateTime): List<Pair<Dose, TodayState>> {
+    val lastNight = dosesOn(data, now.toLocalDate().minusDays(1))
+        .filter { it.due >= now.minusHours(CARRY_OVER_HOURS) }
+    return (lastNight + dosesOn(data, now.toLocalDate())).map { dose ->
         val log = data.log.firstOrNull { it.isFor(dose) }
         val snoozedTo = data.snoozes.firstOrNull { it.isFor(dose) }?.let { LocalDateTime.parse(it.until) }
         dose to when {
@@ -101,12 +108,58 @@ fun today(data: AppData, now: LocalDateTime): List<Pair<Dose, TodayState>> =
             else -> TodayState.DUE
         }
     }
+}
 
-/** The schedule after an edit. Only new times or a new repeat restart it from [now]. */
-fun changedSchedule(old: Schedule?, times: List<Int>, repeat: Repeat, end: String?, now: LocalDateTime): Schedule {
+/** The dose to show on the home tile: due now, else missed, else the next one. */
+fun nextDose(doses: List<Pair<Dose, TodayState>>): Pair<Dose, TodayState>? =
+    listOf(TodayState.DUE, TodayState.MISSED, TodayState.UPCOMING)
+        .firstNotNullOfOrNull { state -> doses.firstOrNull { it.second == state } }
+
+/** Takes a mark back and returns the stock it used. */
+fun unmark(data: AppData, dose: Dose): AppData {
+    val old = data.log.firstOrNull { it.isFor(dose) } ?: return data
+    val medicines = data.medicines.map {
+        if (it.id == dose.medicineId && it.stock != null) it.copy(stock = it.stock + old.used) else it
+    }
+    return data.copy(medicines = medicines, log = data.log.filterNot { it.isFor(dose) })
+}
+
+/** An editor left open must not put back a stock that a dose has lowered meanwhile. */
+fun savedStock(typed: Int?, shownAtOpen: Int?, current: Int?): Int? =
+    if (typed == shownAtOpen) current else typed
+
+/**
+ * The schedule after an edit. A new repeat or [first] day restarts it from [now]. New times
+ * alone keep the every-N-days cycle, and today's doses at the times that stay.
+ */
+fun changedSchedule(
+    old: Schedule?,
+    times: List<Int>,
+    repeat: Repeat,
+    end: String?,
+    now: LocalDateTime,
+    first: LocalDate? = null,
+): Schedule {
     val sorted = times.distinct().sorted()
-    val same = old != null && old.times.distinct().sorted() == sorted && old.repeat == repeat
-    return Schedule(sorted, if (same) old!!.since else now.toString(), repeat, end)
+    val oldAnchor = old?.let { it.anchor ?: LocalDateTime.parse(it.since).toLocalDate().toString() }
+    val sameCycle = old != null && old.repeat == repeat && (first == null || first.toString() == oldAnchor)
+    val since = when {
+        !sameCycle -> now.toString()
+        old!!.times.distinct().sorted() == sorted -> old.since
+        else -> {
+            val today = now.toLocalDate()
+            sorted.filter { it in old.times && occursOn(old, today) }
+                .map { minuteOfDay(today, it) }
+                .firstOrNull { it <= now && it >= LocalDateTime.parse(old.since) }
+                ?.toString() ?: now.toString()
+        }
+    }
+    val anchor = when {
+        repeat !is Repeat.EveryDays -> null
+        sameCycle -> old!!.anchor ?: oldAnchor.takeIf { since != old.since }
+        else -> (first ?: now.toLocalDate()).toString()
+    }
+    return Schedule(sorted, since, repeat, end, anchor)
 }
 
 /** Events with the days left until each, nearest first; null means it has passed and goes last. */
@@ -114,3 +167,14 @@ fun upcoming(data: AppData, today: LocalDate): List<Pair<Event, Long?>> =
     data.events
         .map { e -> e to nextOccurrence(e, today)?.let { ChronoUnit.DAYS.between(today, it) } }
         .sortedWith(compareBy(nullsLast<Long>()) { it.second })
+
+/** How a notice for something on [on] reads on [today], which may be later than planned. */
+fun eventNoticeText(on: LocalDate, today: LocalDate): String {
+    val left = ChronoUnit.DAYS.between(today, on)
+    return when {
+        left < 0 -> "Was on " + on.format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH))
+        left == 0L -> "Today"
+        left == 1L -> "Tomorrow"
+        else -> "In $left days"
+    }
+}

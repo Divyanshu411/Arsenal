@@ -16,10 +16,11 @@ One lightweight personal Android app that replaces several small ones. Personal 
 Random tools and calculators are out.
 
 ## Home screen (changed 2026-12-25, during the build)
-One tile per group, not one per function:
-- **Medicine:** today's doses, the medicine list, history and backup are all inside it. The next dose and its Taken button show on the tile.
-- **Events**
-- **Tools:** compass, level, ruler, flashlight.
+The quote card, then a grid of at most two rows with a drawn icon per feature:
+- Row 1: **Medicine** (today's doses, list, history and backup inside; the dose due now and its Taken button on the tile) and **Events** (next event with its icon).
+- Row 2: **Tools** (compass, level, ruler, flashlight), full width.
+
+Medicine has a form (tablet, pill or liquid) with its own icon; amounts and stock are counted in that unit (ml for liquids). An event has an icon picked from a fixed set.
 
 The phone is a Samsung: no alarm clock or other apps it already ships with.
 

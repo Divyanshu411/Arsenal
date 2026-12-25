@@ -21,7 +21,11 @@ import app.arsenal.reminders.Event
 import app.arsenal.reminders.edit
 import app.arsenal.reminders.upcoming
 import app.arsenal.store
+import app.arsenal.ui.ArtIcon
 import app.arsenal.ui.Arsenal
+import app.arsenal.ui.IconChoice
+import app.arsenal.ui.eventIcon
+import app.arsenal.ui.eventIcons
 import app.arsenal.ui.Chip
 import app.arsenal.ui.DateButton
 import app.arsenal.ui.Field
@@ -61,6 +65,7 @@ fun EventsScreen(onBack: () -> Unit, onOpen: (Screen) -> Unit) {
         }
         upcoming(data, now.toLocalDate()).forEach { (event, days) ->
             Panel(Modifier.fillMaxWidth(), onClick = { onOpen(Screen.EventEditor(event.id)) }) {
+                ArtIcon(eventIcon(event.icon))
                 Label(
                     LocalDate.parse(event.date).format(DateTimeFormatter.ofPattern("d MMM yyyy")) +
                         if (event.yearly) " · yearly" else "",
@@ -81,6 +86,7 @@ fun EventEditor(eventId: String?, onBack: () -> Unit) {
     val old = remember { context.store.data.value.events.firstOrNull { it.id == eventId } }
 
     var title by rememberSaveable { mutableStateOf(old?.title.orEmpty()) }
+    var icon by rememberSaveable { mutableStateOf(old?.icon ?: "bell") }
     var date by rememberSaveable { mutableStateOf(old?.date ?: LocalDate.now().toString()) }
     var minute by rememberSaveable { mutableStateOf(old?.minute ?: 540) }
     var yearly by rememberSaveable { mutableStateOf(old?.yearly ?: false) }
@@ -95,13 +101,19 @@ fun EventEditor(eventId: String?, onBack: () -> Unit) {
             error = "Give the event a title."
             return
         }
-        val event = Event(old?.id ?: UUID.randomUUID().toString(), title.trim(), date, minute, yearly, chosen().sorted())
+        val event = Event(old?.id ?: UUID.randomUUID().toString(), title.trim(), date, minute, yearly, chosen().sorted(), icon)
         edit(context) { data -> data.copy(events = data.events.filterNot { it.id == event.id } + event) }
         onBack()
     }
 
     Page(if (old == null) "Add event" else "Edit event", onBack) {
         Field(title, { title = it }, "Title")
+        Label("Icon")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            eventIcons.forEach { choice ->
+                IconChoice(choice.res, choice.label, icon == choice.key) { icon = choice.key }
+            }
+        }
         Label("Date")
         DateButton(LocalDate.parse(date), "Pick a date") { date = it.toString() }
         Label("Time of the reminder")

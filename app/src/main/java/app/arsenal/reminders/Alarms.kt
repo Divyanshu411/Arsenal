@@ -35,8 +35,7 @@ fun fire(context: Context) {
     val store = context.store
     val now = LocalDateTime.now()
     val data = store.data.value
-    val after = catchUpStart(data.lastFired?.let(LocalDateTime::parse), now)
-    dueBetween(data, after, now).forEach { announce(context, data, it) }
+    catchUp(data, data.lastFired?.let(LocalDateTime::parse), now).forEach { announce(context, data, it) }
     store.update { it.copy(lastFired = now.toString()) }
     reschedule(context, now)
 }

@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.arsenal.reminders.Medicine
+import app.arsenal.reminders.MedicineForm
+import app.arsenal.reminders.savedStock
 import app.arsenal.reminders.Repeat
 import app.arsenal.reminders.changedSchedule
 import app.arsenal.reminders.edit
@@ -26,6 +28,8 @@ import app.arsenal.ui.Arsenal
 import app.arsenal.ui.Chip
 import app.arsenal.ui.DateButton
 import app.arsenal.ui.Field
+import app.arsenal.ui.IconChoice
+import app.arsenal.ui.formIcon
 import app.arsenal.ui.InkButton
 import app.arsenal.ui.InkDialog
 import app.arsenal.ui.Label
@@ -52,6 +56,12 @@ fun MedicineEditor(medicineId: String?, onBack: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(old?.name.orEmpty()) }
     var dose by rememberSaveable { mutableStateOf(old?.dose.orEmpty()) }
     var note by rememberSaveable { mutableStateOf(old?.note.orEmpty()) }
+    var form by rememberSaveable { mutableStateOf(old?.form ?: MedicineForm.TABLET) }
+    // What the stock field showed when the editor opened.
+    val stockAtOpen = rememberSaveable { old?.stock?.toString().orEmpty() }
+    var first by rememberSaveable {
+        mutableStateOf(schedule?.let { it.anchor ?: it.since.take(10) } ?: LocalDate.now().toString())
+    }
     var month by rememberSaveable { mutableStateOf(expiry?.monthValue?.toString().orEmpty()) }
     var year by rememberSaveable { mutableStateOf(expiry?.year?.toString().orEmpty()) }
     var stock by rememberSaveable { mutableStateOf(old?.stock?.toString().orEmpty()) }
@@ -98,24 +108,49 @@ fun MedicineEditor(medicineId: String?, onBack: () -> Unit) {
             note = note.trim(),
             expiry = if (m != null && y != null) expiryFromMonth(y, m).toString() else null,
             stock = stock.toIntOrNull(),
+            form = form,
             perDose = perDose.toInt(),
             lowStockAt = lowAt.toIntOrNull() ?: 5,
             schedule = if (remind) {
-                changedSchedule(schedule, ints(times), rule, end, LocalDateTime.now())
+                changedSchedule(
+                    schedule, ints(times), rule, end, LocalDateTime.now(),
+                    if (kind == 2) LocalDate.parse(first) else null,
+                )
             } else {
                 null
             },
         )
         edit(context) { data ->
-            val others = data.medicines.filterNot { it.id == medicine.id }
-            data.copy(medicines = others + medicine)
+            val current = data.medicines.firstOrNull { it.id == medicine.id }
+            val saved = if (current == null) {
+                medicine
+            } else {
+                medicine.copy(stock = savedStock(medicine.stock, stockAtOpen.toIntOrNull(), current.stock))
+            }
+            data.copy(medicines = data.medicines.filterNot { it.id == medicine.id } + saved)
         }
         onBack()
     }
 
+    // "Tablets" and "Pills" start a label; "ml" is never capitalised.
+    val unit = if (form == MedicineForm.LIQUID) form.many else form.many.replaceFirstChar(Char::uppercase)
+
     Page(if (old == null) "Add medicine" else "Edit medicine", onBack) {
         Field(name, { name = it }, "Name")
-        Field(dose, { dose = it }, "Dose, such as 1 tablet")
+        Label("Form")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MedicineForm.entries.forEach { choice ->
+                IconChoice(formIcon(choice), choice.label, form == choice) {
+                    // Liquids are counted in ml, so the untouched defaults change with the form.
+                    val liquid = choice == MedicineForm.LIQUID
+                    if (perDose == if (liquid) "1" else "5") perDose = if (liquid) "5" else "1"
+                    if (lowAt == if (liquid) "5" else "20") lowAt = if (liquid) "20" else "5"
+                    form = choice
+                }
+            }
+        }
+        Field(perDose, { perDose = it }, "$unit per dose", number = true)
+        Field(dose, { dose = it }, "Strength, such as 500 mg (optional)")
         Field(note, { note = it }, "Note, such as after food")
 
         Label("Expiry, as printed on the pack")
@@ -125,11 +160,8 @@ fun MedicineEditor(medicineId: String?, onBack: () -> Unit) {
         }
 
         Label("Stock")
-        Field(stock, { stock = it }, "How many left (optional)", number = true)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Field(perDose, { perDose = it }, "Per dose", Modifier.weight(1f), number = true)
-            Field(lowAt, { lowAt = it }, "Warn at", Modifier.weight(1f), number = true)
-        }
+        Field(stock, { stock = it }, "$unit left (optional)", number = true)
+        Field(lowAt, { lowAt = it }, "Warn at this many ${form.many} left", number = true)
 
         Chip("Remind me", remind) { remind = !remind }
         if (remind) {
@@ -162,7 +194,11 @@ fun MedicineEditor(medicineId: String?, onBack: () -> Unit) {
                         }
                     }
                 }
-                if (kind == 2) Field(every, { every = it }, "Days between doses", number = true)
+                if (kind == 2) {
+                    Field(every, { every = it }, "Days between doses", number = true)
+                    Label("First day")
+                    DateButton(LocalDate.parse(first), "Pick a day") { first = it.toString() }
+                }
                 Label("Last day (optional)")
                 DateButton(end?.let(LocalDate::parse), "No end date") { end = it.toString() }
                 if (end != null) InkButton("Clear end date", { end = null }, color = Arsenal.colors.surface)

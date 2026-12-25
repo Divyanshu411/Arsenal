@@ -9,6 +9,13 @@ import kotlinx.serialization.json.jsonObject
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+/** How it is taken; [one] and [many] name the amount. */
+enum class MedicineForm(val label: String, val one: String, val many: String) {
+    TABLET("Tablet", "tablet", "tablets"),
+    PILL("Pill", "pill", "pills"),
+    LIQUID("Liquid", "ml", "ml"),
+}
+
 @Serializable
 data class Medicine(
     val id: String,
@@ -20,15 +27,26 @@ data class Medicine(
     val perDose: Int = 1,
     val lowStockAt: Int = 5,
     val schedule: Schedule? = null,
+    val form: MedicineForm = MedicineForm.TABLET,
 )
 
-/** [times] are minutes of the day; [since] is the date-time the schedule was set. */
+/** "2 pills · 500 mg"; [Medicine.dose] is the strength. */
+fun doseLine(m: Medicine): String {
+    val amount = "${m.perDose} ${if (m.perDose == 1) m.form.one else m.form.many}"
+    return listOf(amount, m.dose).filter { it.isNotBlank() }.joinToString(" · ")
+}
+
+/**
+ * [times] are minutes of the day. No dose is due before [since]. [anchor] is the date an
+ * every-N-days cycle counts from, the date of [since] when absent.
+ */
 @Serializable
 data class Schedule(
     val times: List<Int>,
     val since: String,
     val repeat: Repeat = Repeat.Daily,
     val end: String? = null,
+    val anchor: String? = null,
 )
 
 @Serializable
@@ -52,6 +70,7 @@ data class Event(
     val minute: Int = 540,
     val yearly: Boolean = false,
     val remindDaysBefore: List<Int> = listOf(0),
+    val icon: String = "bell",
 )
 
 enum class DoseStatus { TAKEN, SKIPPED }
@@ -97,6 +116,7 @@ private fun check(data: AppData) {
         m.schedule?.let { s ->
             LocalDateTime.parse(s.since)
             s.end?.let(LocalDate::parse)
+            s.anchor?.let(LocalDate::parse)
             s.times.forEach(::minute)
             (s.repeat as? Repeat.EveryDays)?.let { require(it.n >= 1) }
         }

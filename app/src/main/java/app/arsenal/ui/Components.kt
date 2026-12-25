@@ -1,6 +1,12 @@
 package app.arsenal.ui
 
 import android.text.format.DateFormat
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -297,5 +303,30 @@ fun TimeDialog(onPick: (Int) -> Unit, onDismiss: () -> Unit, initial: Int = 540)
     )
     InkDialog("Pick a time", "OK", { onPick(state.hour * 60 + state.minute) }, onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState())) { TimePicker(state) }
+    }
+}
+
+/** A drawn icon beside its words; the words carry the meaning. */
+@Composable
+fun ArtIcon(@DrawableRes res: Int, size: Dp = 48.dp) {
+    Image(painterResource(res), contentDescription = null, Modifier.size(size))
+}
+
+/** One of a set of pictures, filled yellow and outlined heavier when chosen. */
+@Composable
+fun IconChoice(@DrawableRes res: Int, label: String, selected: Boolean, onClick: () -> Unit) {
+    val ink = Arsenal.colors.ink
+    Column(
+        Modifier
+            .width(88.dp)
+            .background(if (selected) Arsenal.colors.yellow else Arsenal.colors.surface, Arsenal.shape)
+            .border(if (selected) Arsenal.border else Arsenal.thinBorder, ink, Arsenal.shape)
+            .clip(Arsenal.shape)
+            .selectable(selected, role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        ArtIcon(res, 40.dp)
+        Text((if (selected) "✓ " else "") + label, style = MaterialTheme.typography.labelSmall, color = ink)
     }
 }

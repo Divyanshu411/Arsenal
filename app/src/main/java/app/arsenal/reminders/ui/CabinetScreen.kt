@@ -18,9 +18,12 @@ import app.arsenal.reminders.AppData
 import app.arsenal.reminders.ExpiryState
 import app.arsenal.reminders.Medicine
 import app.arsenal.reminders.cabinet
+import app.arsenal.reminders.doseLine
 import app.arsenal.reminders.expiryState
 import app.arsenal.reminders.isLow
+import app.arsenal.ui.ArtIcon
 import app.arsenal.ui.Arsenal
+import app.arsenal.ui.formIcon
 import app.arsenal.ui.Field
 import app.arsenal.ui.InkButton
 import app.arsenal.ui.Label
@@ -58,11 +61,12 @@ fun CabinetTab(data: AppData, onOpen: (Screen) -> Unit) {
 private fun MedicineRow(m: Medicine, onClick: () -> Unit) {
     val expiry = expiryState(m, LocalDate.now())
     Panel(Modifier.fillMaxWidth(), onClick = onClick) {
+        ArtIcon(formIcon(m.form))
         Text(m.name, style = MaterialTheme.typography.titleLarge)
-        if (m.dose.isNotBlank()) Text(m.dose, style = MaterialTheme.typography.bodyMedium)
+        Text(doseLine(m), style = MaterialTheme.typography.bodyMedium)
         val facts = listOfNotNull(
             m.expiry?.let { "Exp " + LocalDate.parse(it).format(DateTimeFormatter.ofPattern("MM/yyyy")) },
-            m.stock?.let { "Stock $it" },
+            m.stock?.let { "$it ${if (it == 1) m.form.one else m.form.many} left" },
         )
         if (facts.isNotEmpty()) Label(facts.joinToString("  ·  "))
         if (expiry == ExpiryState.EXPIRED || expiry == ExpiryState.SOON || isLow(m)) {

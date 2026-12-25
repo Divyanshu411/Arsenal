@@ -146,3 +146,91 @@ class UpcomingEventsTest {
         )
     }
 }
+
+class ReviewFixTest {
+    private val nightly = Schedule(listOf(1380), since = "2026-01-01T00:00")
+    private val data = AppData(medicines = listOf(Medicine("m", "A", stock = 10, schedule = nightly)))
+    private val dose = Dose("m", at("2026-01-02T23:00"))
+
+    @Test fun lateEveningDoseIsStillThereAfterMidnight() = assertEquals(
+        listOf(dose to TodayState.DUE, Dose("m", at("2026-01-03T23:00")) to TodayState.UPCOMING),
+        today(data, at("2026-01-03T00:10")),
+    )
+
+    @Test fun yesterdayLeavesAfterTwelveHours() = assertEquals(
+        listOf("2026-01-03T23:00"),
+        today(data, at("2026-01-03T11:01")).map { it.first.due.toString() },
+    )
+
+    @Test fun undoRemovesTheMarkAndReturnsTheStock() {
+        val taken = record(data, dose, TAKEN, at("2026-01-02T23:05"))
+        val undone = unmark(taken, dose)
+        assertTrue(undone.log.isEmpty())
+        assertEquals(10, undone.medicines.single().stock)
+    }
+
+    @Test fun theDoseDueNowComesBeforeAnOldMissedOne() {
+        val morning = Dose("m", at("2026-01-02T09:00"))
+        val evening = Dose("m", at("2026-01-02T21:00"))
+        assertEquals(
+            evening to TodayState.DUE,
+            nextDose(listOf(morning to TodayState.MISSED, evening to TodayState.DUE)),
+        )
+    }
+
+    @Test fun savingAnUntouchedStockKeepsTheCurrentOne() {
+        assertEquals(9, savedStock(typed = 10, shownAtOpen = 10, current = 9))
+        assertEquals(30, savedStock(typed = 30, shownAtOpen = 10, current = 9))
+    }
+
+    private val weekly = Schedule(listOf(540), since = "2026-01-05T08:00", repeat = Repeat.EveryDays(7))
+
+    @Test fun movingTheTimeKeepsTheWeekday() {
+        val s = changedSchedule(weekly, listOf(1200), Repeat.EveryDays(7), null, at("2026-01-07T10:00"))
+        assertTrue(!occursOn(s, day("2026-01-07")))
+        assertTrue(occursOn(s, day("2026-01-12")))
+    }
+
+    @Test fun firstDayCanBeChosen() {
+        val s = changedSchedule(null, listOf(540), Repeat.EveryDays(7), null, at("2026-01-07T10:00"), day("2026-01-09"))
+        assertTrue(!occursOn(s, day("2026-01-07")))
+        assertTrue(occursOn(s, day("2026-01-16")))
+    }
+
+    @Test fun changingTheEveningTimeKeepsTheOpenMorningDose() {
+        val old = Schedule(listOf(540, 1020), since = "2026-01-01T00:00")
+        val s = changedSchedule(old, listOf(540, 1080), Repeat.Daily, null, at("2026-01-02T09:30"))
+        assertEquals("2026-01-02T09:00", s.since)
+    }
+
+    @Test fun doseLineNamesTheForm() {
+        assertEquals("1 tablet", doseLine(Medicine("m", "A")))
+        assertEquals("2 pills · 500 mg", doseLine(Medicine("m", "A", dose = "500 mg", perDose = 2, form = MedicineForm.PILL)))
+        assertEquals("10 ml", doseLine(Medicine("m", "A", perDose = 10, form = MedicineForm.LIQUID)))
+    }
+
+    @Test fun formAndIconSurviveSaving() {
+        val saved = AppData(
+            medicines = listOf(Medicine("m", "A", form = MedicineForm.LIQUID)),
+            events = listOf(Event("e", "T", "2026-01-01", icon = "cake")),
+        )
+        assertEquals(saved, decode(encode(saved)))
+    }
+
+    @Test fun eventNoticeIsWordedForTheDayItAppears() {
+        val on = day("2026-05-10")
+        assertEquals("Tomorrow", eventNoticeText(on, day("2026-05-09")))
+        assertEquals("Today", eventNoticeText(on, on))
+        assertEquals("In 7 days", eventNoticeText(on, day("2026-05-03")))
+        assertEquals("Was on 10 May", eventNoticeText(on, day("2026-05-11")))
+    }
+
+    @Test fun phoneOffAllDayStillAnnouncesEventsButNotOldDoses() {
+        val d = AppData(
+            medicines = listOf(Medicine("m", "A", schedule = Schedule(listOf(480), "2026-01-01T00:00"))),
+            events = listOf(Event("e", "Birthday", "2026-01-02")),
+        )
+        val due = catchUp(d, at("2026-01-02T07:00"), at("2026-01-02T22:00"))
+        assertEquals(listOf("e"), due.map { (it as Due.EventDue).eventId })
+    }
+}

@@ -17,6 +17,7 @@ sealed interface Due {
 private val expiryNoticeDays = listOf(30, 7, 0)
 private const val EXPIRY_NOTICE_MINUTE = 540
 private const val CATCH_UP_HOURS = 12L
+private const val NOTICE_CATCH_UP_HOURS = 24L * 7
 private const val LOOK_AHEAD_DAYS = 400L
 
 fun minuteOfDay(date: LocalDate, minute: Int): LocalDateTime = date.atTime(minute / 60, minute % 60)
@@ -31,7 +32,10 @@ fun occursOn(s: Schedule, date: LocalDate): Boolean {
     return when (val r = s.repeat) {
         Repeat.Daily -> true
         is Repeat.Weekdays -> date.dayOfWeek.value in r.days
-        is Repeat.EveryDays -> ChronoUnit.DAYS.between(start, date) % r.n == 0L
+        is Repeat.EveryDays -> {
+            val anchor = s.anchor?.let(LocalDate::parse) ?: start
+            date >= anchor && ChronoUnit.DAYS.between(anchor, date) % r.n == 0L
+        }
     }
 }
 
@@ -97,9 +101,17 @@ fun dueBetween(data: AppData, after: LocalDateTime, upTo: LocalDateTime): List<D
     return (scheduled + again + events + expiry).sortedBy { it.at }
 }
 
-/** Where to start looking when the alarm fires: never more than 12 hours back, never ahead. */
-fun catchUpStart(lastFired: LocalDateTime?, now: LocalDateTime): LocalDateTime =
-    lastFired?.coerceIn(now.minusHours(CATCH_UP_HOURS), now) ?: now
+/** Where to start looking when the alarm fires: never more than [hours] back, never ahead. */
+fun catchUpStart(lastFired: LocalDateTime?, now: LocalDateTime, hours: Long = CATCH_UP_HOURS): LocalDateTime =
+    lastFired?.coerceIn(now.minusHours(hours), now) ?: now
+
+/** What to announce now. Old doses are dropped after 12 hours, events and expiry after a week. */
+fun catchUp(data: AppData, lastFired: LocalDateTime?, now: LocalDateTime): List<Due> {
+    val doses = dueBetween(data, catchUpStart(lastFired, now), now).filterIsInstance<Due.DoseDue>()
+    val others = dueBetween(data, catchUpStart(lastFired, now, NOTICE_CATCH_UP_HOURS), now)
+        .filterNot { it is Due.DoseDue }
+    return (doses + others).sortedBy { it.at }
+}
 
 fun nextAlarm(data: AppData, now: LocalDateTime): LocalDateTime? =
     dueBetween(data, now, now.plusDays(LOOK_AHEAD_DAYS)).firstOrNull()?.at
