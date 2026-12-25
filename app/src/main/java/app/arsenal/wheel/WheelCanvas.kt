@@ -5,12 +5,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -18,13 +21,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.arsenal.ui.Arsenal
 import kotlin.math.cos
-import kotlin.math.roundToInt
+import kotlin.math.hypot
 import kotlin.math.sin
 
-/** The hub in the middle, as a part of the dial's width. */
-const val HUB = 0.27f
-private const val NAMES = 0.83f
-private const val DISC = 0.89f
+/** The slice colours, with names for screen readers. */
+val wheelPalette = listOf(
+    "Red" to Color(0xFFED5B48),
+    "Yellow" to Color(0xFFF4CA55),
+    "Blue" to Color(0xFF83B8E2),
+    "Green" to Color(0xFF89B77B),
+    "Pink" to Color(0xFFE7A9BD),
+    "Orange" to Color(0xFFF0A35A),
+    "Lilac" to Color(0xFFB7A6DF),
+    "White" to Color(0xFFFFFDF6),
+)
 
 private fun DrawScope.polar(degrees: Float, distance: Float): Offset {
     val a = Math.toRadians(degrees.toDouble())
@@ -32,74 +42,92 @@ private fun DrawScope.polar(degrees: Float, distance: Float): Offset {
 }
 
 /**
- * The turning dial, in the manner of the compass: a paper rim with fine graduations around flat
- * slices of yellow and paper, parted by thin lines. The [winner] is the one red mark.
+ * The wheel as an inked panel: flat slices, heavy outlines, a hard shadow, screentone shading and
+ * a black wedge for a pointer. Only the slices and names turn.
  */
 @Composable
-fun WheelDial(options: List<String>, winner: Int?, modifier: Modifier = Modifier) {
+fun WheelDial(
+    names: List<String>,
+    fills: List<Color>,
+    rotation: () -> Float,
+    modifier: Modifier = Modifier,
+) {
     val c = Arsenal.colors
     val measurer = rememberTextMeasurer()
-    val names = MaterialTheme.typography.titleMedium
+    val type = MaterialTheme.typography.labelLarge
 
     Canvas(modifier) {
-        val radius = size.minDimension / 2
-        val disc = radius * DISC
-        val line = Arsenal.border.toPx()
-        val thin = Arsenal.thinBorder.toPx()
+        val drop = 7.dp.toPx()
+        val rim = 6.dp.toPx()
+        // Room for the shadow on the right and the pointer on top.
+        val radius = (size.minDimension - drop * 2) / 2
+        val disc = Rect(center, radius)
+
+        drawCircle(c.ink, radius, center + Offset(drop, drop))
         drawCircle(c.surface, radius)
-        drawCircle(c.ink, radius - line / 2, style = Stroke(line))
 
-        val count = options.size
-        if (count < MIN_OPTIONS) {
-            drawCircle(c.yellow, disc)
-            return@Canvas
-        }
-        val slice = 360f / count
-
-        // Graduations: fine ones all round, an inked one where two slices meet.
-        val parts = (slice / 3).roundToInt().coerceAtLeast(1)
-        for (i in 0 until count) {
-            for (part in 0 until parts) {
-                val angle = -90f + i * slice + part * slice / parts
-                drawLine(
-                    c.ink.copy(alpha = if (part == 0) 1f else 0.3f),
-                    polar(angle, radius * 0.915f),
-                    polar(angle, radius * 0.955f),
-                    strokeWidth = (if (part == 0) 2.dp else 1.dp).toPx(),
-                )
+        val count = names.size
+        if (count >= MIN_OPTIONS) {
+            val slice = 360f / count
+            val corner = Offset(center.x - radius, center.y - radius)
+            val square = Size(radius * 2, radius * 2)
+            val room = (radius * 0.64f).toInt().coerceAtLeast(1)
+            val fontSize = (slice * 0.45f).coerceIn(9f, 16f).sp
+            val style = type.copy(color = c.ink, fontSize = fontSize, lineHeight = fontSize)
+            rotate(rotation()) {
+                fills.forEachIndexed { i, fill ->
+                    drawArc(fill, -90f + i * slice, slice, useCenter = true, topLeft = corner, size = square)
+                }
+                for (i in 0 until count) {
+                    drawLine(c.ink, center, polar(-90f + i * slice, radius), strokeWidth = Arsenal.border.toPx())
+                }
+                names.forEachIndexed { i, name ->
+                    val text = measurer.measure(
+                        name.uppercase(), style,
+                        overflow = TextOverflow.Ellipsis,
+                        maxLines = 1,
+                        constraints = Constraints(maxWidth = room),
+                    )
+                    rotate(-90f + (i + 0.5f) * slice) {
+                        val end = center.x + radius * 0.83f
+                        drawText(text, topLeft = Offset(end - text.size.width, center.y - text.size.height / 2))
+                    }
+                }
             }
         }
 
-        val corner = Offset(center.x - disc, center.y - disc)
-        val square = Size(disc * 2, disc * 2)
-        for (i in 0 until count) {
-            val fill = when {
-                winner == i -> c.red
-                // An odd number would put two yellows side by side; the last one takes blue.
-                i == count - 1 && i % 2 == 0 -> c.sky
-                i % 2 == 0 -> c.yellow
-                else -> c.paper
+        // Screentone: dots that grow towards the lower right, as if lit from the upper left.
+        clipPath(Path().apply { addOval(disc) }) {
+            val step = 6.dp.toPx()
+            val light = center - Offset(radius * 0.13f, radius * 0.13f)
+            var y = disc.top
+            var row = 0
+            while (y < disc.bottom) {
+                var x = disc.left + if (row % 2 == 0) 0f else step / 2
+                while (x < disc.right) {
+                    val depth = (hypot(x - light.x, y - light.y) - radius * 0.94f) / (radius * 0.24f)
+                    if (depth > 0f) drawCircle(c.ink, step * 0.3f * depth.coerceAtMost(1f), Offset(x, y), alpha = 0.45f)
+                    x += step
+                }
+                y += step * 0.87f
+                row++
             }
-            drawArc(fill, -90f + i * slice, slice, useCenter = true, topLeft = corner, size = square)
         }
-        for (i in 0 until count) {
-            drawLine(c.ink, center, polar(-90f + i * slice, disc), strokeWidth = thin)
-        }
-        drawCircle(c.ink, disc, style = Stroke(thin))
 
-        val room = (radius * (NAMES - HUB) - 12.dp.toPx()).toInt().coerceAtLeast(1)
-        val fontSize = (slice * 0.6f).coerceIn(12f, 19f).sp
-        val style = names.copy(color = c.ink, fontSize = fontSize, lineHeight = fontSize, fontWeight = FontWeight.Medium)
-        options.forEachIndexed { i, name ->
-            val text = measurer.measure(
-                name, style,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 1,
-                constraints = Constraints(maxWidth = room),
-            )
-            rotate(-90f + (i + 0.5f) * slice) {
-                drawText(text, topLeft = Offset(center.x + radius * NAMES - text.size.width, center.y - text.size.height / 2))
-            }
+        drawCircle(c.ink, radius - rim / 2, style = Stroke(rim))
+        drawCircle(c.surface, radius * 0.11f)
+        drawCircle(c.ink, radius * 0.11f, style = Stroke(rim * 0.7f))
+        drawCircle(c.ink, radius * 0.03f)
+
+        val top = center.y - radius
+        val half = 17.dp.toPx()
+        val wedge = Path().apply {
+            moveTo(center.x - half, top - drop)
+            lineTo(center.x + half, top - drop)
+            lineTo(center.x, top + 22.dp.toPx())
+            close()
         }
+        drawPath(wedge, c.ink)
+        drawPath(wedge, c.surface, style = Stroke(1.5.dp.toPx()))
     }
 }

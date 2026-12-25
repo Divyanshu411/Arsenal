@@ -3,12 +3,58 @@ package app.arsenal.wheel
 import kotlinx.serialization.Serializable
 import java.security.SecureRandom
 import java.util.Random
+import kotlin.math.roundToInt
 
 const val MIN_OPTIONS = 2
 const val MAX_OPTIONS = 20
+/** Repeating options stops here, so names stay readable. */
+const val MAX_SLICES = 40
+private const val MAX_REPEATS = 6
+/** Colours handed out on their own; the rest of the palette is only picked by hand. */
+private const val AUTO_COLORS = 6
 
 @Serializable
-data class Wheel(val id: String, val name: String, val options: List<String>)
+data class Wheel(
+    val id: String,
+    val name: String,
+    val options: List<String>,
+    /** A palette place for each option; missing ones are given out in turn. */
+    val colors: List<Int> = emptyList(),
+    val repeats: Int = 1,
+    val seconds: Int = 4,
+    /** 1 slow to 5 fast. */
+    val speed: Int = 3,
+)
+
+fun Wheel.colorIndex(option: Int): Int = colors.getOrNull(option)
+    ?: (option % AUTO_COLORS).let { if (it == 0 && option > 0 && option == options.lastIndex) 1 else it }
+
+private fun Wheel.allColors() = options.indices.map { colorIndex(it) }
+
+fun Wheel.withOption(option: String): Wheel {
+    val now = allColors()
+    val next = (0 until AUTO_COLORS).map { (now.size + it) % AUTO_COLORS }
+        .first { it != now.firstOrNull() && it != now.lastOrNull() }
+    return copy(options = options + option, colors = now + next)
+}
+
+fun Wheel.without(option: Int): Wheel = copy(
+    options = options.filterIndexed { i, _ -> i != option },
+    colors = allColors().filterIndexed { i, _ -> i != option },
+)
+
+fun Wheel.recolored(option: Int, color: Int): Wheel =
+    copy(colors = allColors().mapIndexed { i, old -> if (i == option) color else old })
+
+fun maxRepeats(options: Int): Int =
+    if (options == 0) 1 else (MAX_SLICES / options).coerceIn(1, MAX_REPEATS)
+
+/** The option on each slice, going round the options as often as asked. */
+fun Wheel.slices(): List<Int> =
+    List(options.size * repeats.coerceIn(1, maxRepeats(options.size))) { it % options.size }
+
+/** Whole turns before stopping. */
+fun Wheel.turns(): Int = (seconds * speed * 0.45f).roundToInt().coerceAtLeast(2)
 
 private val secure = SecureRandom()
 

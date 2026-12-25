@@ -72,8 +72,7 @@ private fun Modifier.hardShadow(color: Color, offset: Dp) = drawBehind {
 
 /** Paper background with the dot grain. */
 @Composable
-fun Modifier.paper(): Modifier {
-    val paper = Arsenal.colors.paper
+fun Modifier.paper(paper: Color = Arsenal.colors.paper): Modifier {
     val dot = Arsenal.colors.ink.copy(alpha = 0.08f)
     return background(paper).drawWithCache {
         val step = 8.dp.toPx()

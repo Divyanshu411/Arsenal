@@ -1,9 +1,9 @@
 package app.arsenal.wheel
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,15 +19,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -47,20 +48,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -74,19 +69,13 @@ import app.arsenal.ui.Label
 import app.arsenal.ui.Panel
 import app.arsenal.ui.paper
 import kotlinx.coroutines.launch
-import uk.akane.omni.R
 import java.util.UUID
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
-private const val SPIN_MILLIS = 4000
-private const val DIAL_WIDTH = 1.12f
+private enum class Sheet { NONE, OPTIONS, SETTINGS, WHEELS }
 
-private enum class Sheet { NONE, OPTIONS, WHEELS }
-
-/**
- * Laid out like the compass: the reading on top, a pointer, a dial wider than the screen, and a
- * square button in each bottom corner.
- */
+/** The wheel on a manga page; the page takes the colour it lands on. */
 @Composable
 fun WheelScreen() {
     val context = LocalContext.current
@@ -99,121 +88,113 @@ fun WheelScreen() {
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val wheel = data.wheels.firstOrNull { it.id == chosen } ?: data.wheels.firstOrNull()
     val options = wheel?.options.orEmpty()
+    val slices = wheel?.slices().orEmpty()
     val ready = options.size >= MIN_OPTIONS
+    val fillOf = { option: Int -> wheelPalette[wheel!!.colorIndex(option).mod(wheelPalette.size)].second }
 
     var resting by rememberSaveable { mutableFloatStateOf(0f) }
     val rotation = remember { Animatable(resting) }
     var spinning by remember { mutableStateOf(false) }
-    // The last pick belongs to the wheel and options it was made on.
-    var picked by rememberSaveable(wheel?.id, options) { mutableStateOf<String?>(null) }
-    var winner by rememberSaveable(wheel?.id, options) { mutableStateOf<Int?>(null) }
+    // The last pick belongs to the wheel and slices it was made on.
+    var winner by rememberSaveable(wheel?.id, options, slices.size) { mutableStateOf<Int?>(null) }
     var sheet by rememberSaveable { mutableStateOf(Sheet.NONE) }
+    val page by animateColorAsState(winner?.let(fillOf) ?: colors.paper, tween(500), label = "page")
 
-    // New or changed options: settle on the middle of a slice, not on the line between two.
-    LaunchedEffect(wheel?.id, options) {
-        if (ready && !spinning && picked == null) {
-            resting = targetRotation(rotation.value, indexAt(rotation.value, options.size), options.size, 0, 0f).mod(360f)
+    // New or changed slices: settle on the middle of one, not on the line between two.
+    LaunchedEffect(wheel?.id, options, slices.size) {
+        if (ready && !spinning && winner == null) {
+            resting = targetRotation(rotation.value, indexAt(rotation.value, slices.size), slices.size, 0, 0f).mod(360f)
             rotation.snapTo(resting)
         }
     }
 
-    // What sits under the pointer, read the way the compass reads its heading.
-    val under by remember(options) {
-        derivedStateOf { if (options.size >= MIN_OPTIONS) indexAt(rotation.value, options.size) else -1 }
+    // The option under the pointer, read out above the wheel.
+    val under by remember(slices) {
+        derivedStateOf { if (slices.size >= MIN_OPTIONS) slices[indexAt(rotation.value, slices.size)] else -1 }
     }
-    LaunchedEffect(under) {
+    val tick by remember(slices) {
+        derivedStateOf { if (slices.size >= MIN_OPTIONS) indexAt(rotation.value, slices.size) else -1 }
+    }
+    LaunchedEffect(tick) {
         if (spinning) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     }
 
     fun spin() {
-        if (spinning || !ready) return
+        if (spinning || !ready || wheel == null) return
         spinning = true
-        picked = null
         winner = null
-        val index = pickIndex(options.size)
-        val target = targetRotation(rotation.value, index, options.size, 5, Random.nextFloat() * 0.9f - 0.45f)
+        val index = pickIndex(slices.size)
+        val target = targetRotation(rotation.value, index, slices.size, wheel.turns(), Random.nextFloat() * 0.9f - 0.45f)
         scope.launch {
-            rotation.animateTo(target, tween(SPIN_MILLIS, easing = CubicBezierEasing(0.15f, 0.55f, 0.15f, 1f)))
+            rotation.animateTo(target, tween(wheel.seconds * 1000, easing = CubicBezierEasing(0.15f, 0.55f, 0.15f, 1f)))
             resting = target.mod(360f)
             rotation.snapTo(resting)
-            picked = options[index]
-            winner = index
+            winner = slices[index]
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             spinning = false
         }
     }
 
     Column(
-        Modifier.fillMaxSize().paper().safeDrawingPadding(),
+        Modifier.fillMaxSize().paper(page).safeDrawingPadding().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        Column(Modifier.fillMaxWidth()) {
             Label(wheel?.name ?: "Spin the wheel")
             Text(
-                if (under >= 0) options[under] else "?",
+                if (under >= 0) options[under] else "Who decides?",
                 style = type.displayMedium,
                 color = colors.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
+            )
+            HorizontalDivider(Modifier.padding(top = 6.dp), thickness = 3.dp, color = colors.ink)
+        }
+
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            WheelDial(
+                names = slices.map { options[it] },
+                fills = slices.map(fillOf),
+                rotation = { rotation.value },
+                modifier = Modifier
+                    .size(min(maxWidth, maxHeight))
+                    .clickable(enabled = !spinning && ready, onClickLabel = "Spin", indication = null, interactionSource = null) { spin() },
             )
         }
-        Image(
-            painterResource(R.drawable.location_indicator),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(colors.ink),
-            modifier = Modifier.padding(vertical = 8.dp).size(40.dp, 35.dp),
+
+        InkButton(
+            when {
+                spinning -> "Spinning…"
+                ready -> "Spin it"
+                else -> "Add options"
+            },
+            { if (ready) spin() else sheet = Sheet.OPTIONS },
+            Modifier.fillMaxWidth(),
         )
 
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            val dial = min(maxWidth * DIAL_WIDTH, maxHeight)
-            Box(Modifier.requiredSize(dial), contentAlignment = Alignment.Center) {
-                WheelDial(options, winner, Modifier.fillMaxSize().graphicsLayer { rotationZ = rotation.value })
-                Box(
-                    Modifier
-                        .size(dial * HUB)
-                        .clip(CircleShape)
-                        .background(colors.ink)
-                        .clickable(enabled = !spinning, role = Role.Button) {
-                            if (ready) spin() else sheet = Sheet.OPTIONS
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
+        val result = winner?.let { options.getOrNull(it) }
+        Panel(Modifier.fillMaxWidth()) {
+            when {
+                context.store.damaged -> Text("The data file cannot be read, so wheels are not saved.", style = type.bodyMedium, color = colors.ink)
+                result != null -> {
+                    Label("Last pick ✦")
+                    Text("$result. Decision made!", style = type.titleLarge, color = colors.ink)
+                }
+                else -> {
+                    Label("Last pick")
                     Text(
-                        if (ready) "SPIN" else "ADD",
-                        style = type.headlineSmall.copy(fontWeight = FontWeight.Normal),
-                        color = colors.paper,
+                        if (ready) "Nothing yet." else "Add at least two options.",
+                        style = type.titleLarge, color = colors.ink,
                     )
                 }
             }
         }
 
-        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-            val result = picked
-            when {
-                context.store.damaged -> Text("The data file cannot be read, so wheels are not saved.", style = type.bodyMedium, color = colors.ink)
-                result != null -> Panel(Modifier.fillMaxWidth(), color = colors.yellow) {
-                    Label("Last pick ✦")
-                    Text("$result. Decision made!", style = type.titleLarge, color = colors.ink)
-                }
-                !ready -> Text("Add at least two options.", style = type.titleMedium, color = colors.ink)
-                else -> Text(
-                    if (spinning) "Spinning…" else "${options.size} choices",
-                    style = type.titleMedium,
-                    color = colors.ink,
-                )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Options" to Sheet.OPTIONS, "Settings" to Sheet.SETTINGS, "Wheels" to Sheet.WHEELS).forEach { (name, to) ->
+                InkButton(name, { if (!spinning) sheet = to }, Modifier.weight(1f), color = colors.surface)
             }
-        }
-
-        Row(
-            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            CornerButton(R.drawable.ic_list, "Options", !spinning) { sheet = Sheet.OPTIONS }
-            CornerButton(R.drawable.ic_wheels, "Wheels", !spinning) { sheet = Sheet.WHEELS }
         }
     }
 
@@ -221,20 +202,22 @@ fun WheelScreen() {
         context.store.update { it.copy(wheels = next(it.wheels)) }
     }
 
-    when (sheet) {
-        Sheet.OPTIONS -> PaperSheet({ sheet = Sheet.NONE }) {
-            OptionsSheet(wheel) { next ->
-                val id = wheel?.id ?: UUID.randomUUID().toString()
-                chosen = id
-                change { all ->
-                    if (all.any { it.id == id }) {
-                        all.map { if (it.id == id) it.copy(options = next) else it }
-                    } else {
-                        all + Wheel(id, "My wheel", next)
-                    }
-                }
+    /** Saves the shown wheel after [next], making the first one if there is none. */
+    fun edit(next: (Wheel) -> Wheel) {
+        val id = wheel?.id ?: UUID.randomUUID().toString()
+        chosen = id
+        change { all ->
+            if (all.any { it.id == id }) {
+                all.map { if (it.id == id) next(it) else it }
+            } else {
+                all + next(Wheel(id, "My wheel", emptyList()))
             }
         }
+    }
+
+    when (sheet) {
+        Sheet.OPTIONS -> PaperSheet({ sheet = Sheet.NONE }) { OptionsSheet(wheel, ::edit) }
+        Sheet.SETTINGS -> PaperSheet({ sheet = Sheet.NONE }) { SettingsSheet(wheel, ::edit) }
         Sheet.WHEELS -> PaperSheet({ sheet = Sheet.NONE }) {
             WheelsSheet(
                 data.wheels,
@@ -251,26 +234,6 @@ fun WheelScreen() {
             )
         }
         Sheet.NONE -> Unit
-    }
-}
-
-/** The square button of the compass corners. */
-@Composable
-private fun CornerButton(icon: Int, label: String, enabled: Boolean, onClick: () -> Unit) {
-    val ink = Arsenal.colors.ink
-    Box(
-        Modifier
-            .size(52.dp)
-            .background(ink, Arsenal.shape)
-            .padding(end = Arsenal.shadow, bottom = Arsenal.shadow)
-            .background(Arsenal.colors.surface, Arsenal.shape)
-            .border(Arsenal.border, ink, Arsenal.shape)
-            .clip(Arsenal.shape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(painterResource(icon), null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(ink))
     }
 }
 
@@ -295,37 +258,52 @@ private fun PaperSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OptionsSheet(wheel: Wheel?, onChange: (List<String>) -> Unit) {
+private fun OptionsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit) {
     val options = wheel?.options.orEmpty()
     val type = MaterialTheme.typography
+    val ink = Arsenal.colors.ink
     var typed by rememberSaveable { mutableStateOf("") }
+    // The option whose colours are open.
+    var painting by rememberSaveable { mutableStateOf(-1) }
     fun add() {
         val option = typed.trim()
         if (option.isEmpty() || options.size >= MAX_OPTIONS) return
-        onChange(options + option)
+        onEdit { it.withOption(option) }
         typed = ""
     }
 
     Label("The options · ${options.size} of $MAX_OPTIONS")
-    options.forEachIndexed { i, option ->
+    if (wheel != null) options.forEachIndexed { i, option ->
         key(i) {
-            Row(
+            val color = wheel.colorIndex(i).mod(wheelPalette.size)
+            Column(
                 Modifier
                     .fillMaxWidth()
                     .background(Arsenal.colors.surface, Arsenal.shape)
-                    .border(Arsenal.thinBorder, Arsenal.colors.ink, Arsenal.shape)
-                    .padding(start = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .border(Arsenal.thinBorder, ink, Arsenal.shape),
             ) {
-                Text(option, Modifier.weight(1f), style = type.bodyLarge)
-                Box(
-                    Modifier
-                        .size(48.dp)
-                        .clickable(role = Role.Button) { onChange(options.filterIndexed { j, _ -> j != i }) }
-                        .semantics { contentDescription = "Remove $option" },
-                    contentAlignment = Alignment.Center,
-                ) { Text("✕", style = type.titleMedium) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Swatch(color, "Colour of $option: ${wheelPalette[color].first}", false) {
+                        painting = if (painting == i) -1 else i
+                    }
+                    Text(option, Modifier.weight(1f), style = type.bodyLarge)
+                    Box(
+                        Modifier
+                            .size(48.dp)
+                            .clickable(role = Role.Button) { painting = -1; onEdit { it.without(i) } }
+                            .semantics { contentDescription = "Remove $option" },
+                        contentAlignment = Alignment.Center,
+                    ) { Text("✕", style = type.titleMedium) }
+                }
+                if (painting == i) {
+                    FlowRow {
+                        wheelPalette.forEachIndexed { c, (name, _) ->
+                            Swatch(c, name, c == color) { painting = -1; onEdit { it.recolored(i, c) } }
+                        }
+                    }
+                }
             }
         }
     }
@@ -342,6 +320,66 @@ private fun OptionsSheet(wheel: Wheel?, onChange: (List<String>) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         )
         InkButton("+ Add option", ::add)
+    }
+}
+
+@Composable
+private fun Swatch(color: Int, label: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label }
+            .padding(9.dp)
+            .background(wheelPalette[color].second, Arsenal.shape)
+            .border(if (selected) Arsenal.border else Arsenal.thinBorder, Arsenal.colors.ink, Arsenal.shape),
+        contentAlignment = Alignment.Center,
+    ) { if (selected) Text("✓", style = MaterialTheme.typography.titleSmall) }
+}
+
+@Composable
+private fun SettingsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit) {
+    val options = wheel?.options.orEmpty()
+    val most = maxRepeats(options.size)
+    Label("Spin settings")
+    if (options.size >= MIN_OPTIONS && most > 1) {
+        val now = (wheel?.repeats ?: 1).coerceIn(1, most)
+        Setting("Repeat slices", now, 1..most, { "× $it · ${options.size * it} slices" }) { v -> onEdit { it.copy(repeats = v) } }
+    } else {
+        Text(
+            if (options.size < MIN_OPTIONS) "Add two options to repeat slices." else "Too many options to repeat slices.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+    Setting("Spin length", wheel?.seconds ?: 4, 2..12, { "$it seconds" }) { v -> onEdit { it.copy(seconds = v) } }
+    Setting("Speed", wheel?.speed ?: 3, 1..5, { listOf("Lazy", "Easy", "Lively", "Fast", "Wild")[it - 1] }) { v ->
+        onEdit { it.copy(speed = v) }
+    }
+}
+
+/** A labelled slider over whole numbers, saved when the finger lifts. */
+@Composable
+private fun Setting(name: String, value: Int, range: IntRange, say: (Int) -> String, onSet: (Int) -> Unit) {
+    var held by remember(value) { mutableFloatStateOf(value.toFloat()) }
+    val ink = Arsenal.colors.ink
+    Panel(Modifier.fillMaxWidth()) {
+        Label(name)
+        Text(say(held.roundToInt().coerceIn(range)), style = MaterialTheme.typography.titleLarge, color = ink)
+        Slider(
+            value = held,
+            onValueChange = { held = it },
+            onValueChangeFinished = { onSet(held.roundToInt().coerceIn(range)) },
+            valueRange = range.first.toFloat()..range.last.toFloat(),
+            steps = (range.last - range.first - 1).coerceAtLeast(0),
+            colors = SliderDefaults.colors(
+                thumbColor = ink,
+                activeTrackColor = ink,
+                inactiveTrackColor = Arsenal.colors.yellow,
+                activeTickColor = Arsenal.colors.yellow,
+                inactiveTickColor = ink,
+            ),
+            modifier = Modifier.semantics { contentDescription = name },
+        )
     }
 }
 
