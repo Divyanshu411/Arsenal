@@ -11,6 +11,7 @@ Plan 1 is built on branch `arsenal` (local git, never push): manga restyle, grid
 - Plan 1 (done): `docs/superpowers/plans/2026-12-25-arsenal-reminders.md`
 - Look: `MANGA_DESIGN_GUIDE.md`, `manga-design-reference.html` / `.png`
 - APK: `app/build/outputs/apk/release/app-release.apk`
+- **Plan 2 (next, not built):** `docs/superpowers/plans/2026-12-25-arsenal-remaining-tools.md`: spin wheel, password generator, document scanner. Ask before the scanner part (the Samsung camera already scans).
 - Plan 2 sources: https://github.com/Gosunet/wheel-cmp (archived), https://github.com/Kunzisoft/KeePassDX
 - Plan 3 source: https://github.com/pynicolas/FairScan
 
@@ -21,7 +22,7 @@ Plan 1 is built on branch `arsenal` (local git, never push): manga restyle, grid
 ## Next
 1. The user installs on the phone (USB debugging), tests a reminder with the phone locked, and sets Arsenal to "Never sleeping apps" in Samsung battery settings.
 2. Ask whether to drop the flashlight (Samsung has one) and the planned scanner (Samsung camera scans).
-3. Write Plan 2 (spin wheel, password generator), then Plan 3 (scanner).
+3. Execute Plan 2: Tasks 1-3 (wheel, password), then 4-6 (scanner) if the user wants it.
 
 ## Open minor issues (from the final review)
 - A damaged data file stops reminders without a notification.

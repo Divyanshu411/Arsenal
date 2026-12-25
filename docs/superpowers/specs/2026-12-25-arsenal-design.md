@@ -31,7 +31,7 @@ Database, accounts, cloud sync, multiple people, drug information, barcode scann
 - Reuse existing code where it fits. Licences are not checked (personal use).
 - Built on the Omni repository (commit 0e94710). Its sensor screens keep their logic and XML layouts but are restyled.
 - **Light theme only.** Night and Nord are out.
-- Every screen, including Omni's tools, settings, dialogs and notifications' accent colour, follows `MANGA_DESIGN_GUIDE.md` and `manga-design-reference.html`. New screens are Jetpack Compose.
+- Every screen, including Omni's tools, settings, dialogs and notifications' accent colour, follows `MANGA_DESIGN_GUIDE.md` and `manga-design-reference.html`. New screens are Jetpack Compose. Exception: large imported projects (FairScan) keep their own look, in light theme.
 - Fonts Space Grotesk and DM Mono are bundled in the app.
 - No database: one JSON file in app storage.
 - Works offline. Minimum Android 8 (API 26).
