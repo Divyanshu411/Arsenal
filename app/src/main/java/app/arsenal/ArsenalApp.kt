@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import app.arsenal.reminders.Store
 import app.arsenal.reminders.createChannels
+import app.arsenal.ui.applyTheme
 import app.arsenal.update.scheduleUpdates
 import org.fairscan.app.AppContainerHolder
 import org.proninyaroslav.libretorrent.TorrentApp
@@ -18,6 +19,7 @@ class ArsenalApp : Application() {
         createChannels(this)
         AppContainerHolder.init(this)
         TorrentApp.init(this)
+        applyTheme(this)
         if (!BuildConfig.DEBUG) scheduleUpdates(this)
     }
 }

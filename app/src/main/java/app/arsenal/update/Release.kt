@@ -5,7 +5,10 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-data class Release(val code: Int, val apkUrl: String)
+data class Release(val code: Int, val apkUrl: String) {
+    /** The version name the release workflow gives this code. */
+    val version get() = "2.${code - 100}"
+}
 
 /** Reads GitHub's "latest release" answer; tags are "v<versionCode>". */
 fun newerRelease(json: String, installed: Int): Release? {

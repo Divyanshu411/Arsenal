@@ -8,4 +8,9 @@
     <color name="arsenal_yellow">#F4CA55</color>
     <color name="arsenal_leaf">#89B77B</color>
     <color name="arsenal_muted">#625F55</color>
+    <color name="arsenal_shadow">#171714</color>
+    <!-- These three are the same in both themes. On-accent is for lines and words on a coloured fill. -->
+    <color name="arsenal_on_accent">#171714</color>
+    <color name="arsenal_white">#FFFDF6</color>
+    <color name="arsenal_cream">#F4EFDF</color>
 </resources>

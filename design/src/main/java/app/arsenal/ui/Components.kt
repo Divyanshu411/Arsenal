@@ -132,20 +132,19 @@ fun Panel(
     inner: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val ink = Arsenal.colors.ink
+    val colors = Arsenal.colors
     Column(
         modifier
             .padding(end = Arsenal.shadow, bottom = Arsenal.shadow)
-            .hardShadow(ink, Arsenal.shadow)
+            .hardShadow(colors.shadow, Arsenal.shadow)
             .background(color, Arsenal.shape)
-            .border(Arsenal.border, ink, Arsenal.shape)
+            .border(Arsenal.border, colors.line, Arsenal.shape)
             .clip(Arsenal.shape)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .then(inner)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(Arsenal.tight),
-        content = content,
-    )
+    ) { OnFill(color) { content() } }
 }
 
 /**
@@ -163,14 +162,15 @@ fun InkButton(
     enabled: Boolean = true,
     vector: ImageVector? = null,
 ) {
-    val ink = Arsenal.colors.ink
+    val colors = Arsenal.colors
+    val ink = colors.on(color)
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
     // A button that cannot be used lies flat and faded.
     val shift = if (pressed || !enabled) Arsenal.shadow else 0.dp
     val picture = @Composable {
-        if (icon != null) Image(painterResource(icon), contentDescription = null, Modifier.size(20.dp))
+        if (icon != null) Icon(painterResource(icon), contentDescription = null, Modifier.size(20.dp), tint = ink)
         if (vector != null) Icon(vector, contentDescription = null, Modifier.size(20.dp), tint = ink)
     }
     val words = @Composable {
@@ -180,9 +180,9 @@ fun InkButton(
         Box(
             Modifier
                 .offset(shift, shift)
-                .hardShadow(ink, Arsenal.shadow - shift)
+                .hardShadow(colors.shadow, Arsenal.shadow - shift)
                 .background(color, Arsenal.shape)
-                .border(if (focused) Arsenal.shadow else Arsenal.border, ink, Arsenal.shape)
+                .border(if (focused) Arsenal.shadow else Arsenal.border, colors.line, Arsenal.shape)
                 .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
                 .alpha(if (enabled) 1f else 0.4f)
                 .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
@@ -220,7 +220,8 @@ fun InkIconButton(
     color: Color = Arsenal.colors.surface,
     enabled: Boolean = true,
 ) {
-    val ink = Arsenal.colors.ink
+    val colors = Arsenal.colors
+    val ink = colors.on(color)
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val shift = if (pressed || !enabled) Arsenal.shadow else 0.dp
@@ -228,9 +229,9 @@ fun InkIconButton(
         Box(
             Modifier
                 .offset(shift, shift)
-                .hardShadow(ink, Arsenal.shadow - shift)
+                .hardShadow(colors.shadow, Arsenal.shadow - shift)
                 .background(color, Arsenal.shape)
-                .border(Arsenal.border, ink, Arsenal.shape)
+                .border(Arsenal.border, colors.line, Arsenal.shape)
                 .clickable(source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
                 .size(48.dp),
             contentAlignment = Alignment.Center,
@@ -245,11 +246,11 @@ fun Stamp(text: String, color: Color) {
     Text(
         text.uppercase(),
         style = MaterialTheme.typography.labelSmall,
-        color = Arsenal.colors.ink,
+        color = Arsenal.colors.on(color),
         modifier = Modifier
             .rotate(-2f)
             .background(color, Arsenal.shape)
-            .border(Arsenal.thinBorder, Arsenal.colors.ink, Arsenal.shape)
+            .border(Arsenal.thinBorder, Arsenal.colors.line, Arsenal.shape)
             .padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }
@@ -290,8 +291,8 @@ fun Field(
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = Arsenal.colors.surface,
             unfocusedContainerColor = Arsenal.colors.surface,
-            unfocusedBorderColor = Arsenal.colors.ink,
-            focusedBorderColor = Arsenal.colors.ink,
+            unfocusedBorderColor = Arsenal.colors.line,
+            focusedBorderColor = Arsenal.colors.line,
         ),
         modifier = modifier.padding(end = Arsenal.shadow).layout { measurable, constraints ->
             // Material keeps room above the box for the floating label; the gap between fields
@@ -306,11 +307,13 @@ fun Field(
 /** A choice that can be on or off; on is filled yellow and marked, so colour is not the only sign. */
 @Composable
 fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
-    val ink = Arsenal.colors.ink
+    val colors = Arsenal.colors
+    val fill = if (selected) colors.yellow else colors.surface
+    val ink = colors.on(fill)
     Box(
         Modifier
-            .background(if (selected) Arsenal.colors.yellow else Arsenal.colors.surface, Arsenal.shape)
-            .border(if (selected) Arsenal.border else Arsenal.thinBorder, ink, Arsenal.shape)
+            .background(fill, Arsenal.shape)
+            .border(if (selected) Arsenal.border else Arsenal.thinBorder, colors.line, Arsenal.shape)
             .clip(Arsenal.shape)
             .toggleable(selected, role = Role.Checkbox, onValueChange = { onClick() })
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
@@ -334,7 +337,7 @@ fun InkDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        modifier = Modifier.border(Arsenal.border, Arsenal.colors.ink, Arsenal.shape),
+        modifier = Modifier.border(Arsenal.border, Arsenal.colors.line, Arsenal.shape),
         shape = Arsenal.shape,
         containerColor = Arsenal.colors.surface,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
@@ -360,7 +363,7 @@ fun DateButton(date: LocalDate?, empty: String, onPick: (LocalDate) -> Unit) {
         val state = rememberDatePickerState((date ?: LocalDate.now()).toEpochDay() * DAY_MILLIS)
         DatePickerDialog(
             onDismissRequest = { open = false },
-            modifier = Modifier.border(Arsenal.border, Arsenal.colors.ink, Arsenal.shape),
+            modifier = Modifier.border(Arsenal.border, Arsenal.colors.line, Arsenal.shape),
             shape = Arsenal.shape,
             confirmButton = {
                 InkButton("OK", {
@@ -404,12 +407,14 @@ fun ArtIcon(@DrawableRes res: Int, size: Dp = 48.dp, greyed: Boolean = false) {
 /** One of a set of pictures, filled yellow and outlined heavier when chosen. */
 @Composable
 fun IconChoice(@DrawableRes res: Int, label: String, selected: Boolean, onClick: () -> Unit) {
-    val ink = Arsenal.colors.ink
+    val colors = Arsenal.colors
+    val fill = if (selected) colors.yellow else colors.surface
+    val ink = colors.on(fill)
     Column(
         Modifier
             .width(88.dp)
-            .background(if (selected) Arsenal.colors.yellow else Arsenal.colors.surface, Arsenal.shape)
-            .border(if (selected) Arsenal.border else Arsenal.thinBorder, ink, Arsenal.shape)
+            .background(fill, Arsenal.shape)
+            .border(if (selected) Arsenal.border else Arsenal.thinBorder, colors.line, Arsenal.shape)
             .clip(Arsenal.shape)
             .selectable(selected, role = Role.RadioButton, onClick = onClick)
             .padding(vertical = 8.dp),

@@ -8,13 +8,13 @@
     <path
         android:fillColor="@color/arsenal_red"
         android:pathData="M8,6H18V23A6,6 0,0 0,30 23V6H40V23A16,16 0,0 1,8 23Z"
-        android:strokeColor="@color/arsenal_ink"
+        android:strokeColor="@color/arsenal_on_accent"
         android:strokeLineJoin="round"
         android:strokeWidth="2.5" />
     <path
-        android:fillColor="@color/arsenal_surface"
+        android:fillColor="@color/arsenal_white"
         android:pathData="M8,6H18V14H8ZM30,6H40V14H30Z"
-        android:strokeColor="@color/arsenal_ink"
+        android:strokeColor="@color/arsenal_on_accent"
         android:strokeLineJoin="round"
         android:strokeWidth="2.5" />
     <path

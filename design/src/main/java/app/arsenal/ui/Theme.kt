@@ -1,6 +1,9 @@
 package app.arsenal.ui
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -10,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -30,7 +34,21 @@ data class ArsenalColors(
     val sky: Color,
     val yellow: Color,
     val leaf: Color,
-)
+    /** Borders and outlines. Unlike [ink] it does not change inside a coloured fill. */
+    val line: Color,
+    val onAccent: Color,
+    val shadow: Color,
+) {
+    /** What reads on [fill]: dark on a bright one, whichever the theme. */
+    fun on(fill: Color) = if (fill.luminance() > 0.2f) onAccent else line
+}
+
+/** Gives [content] the text and icon colour that reads on [fill]. */
+@Composable
+fun OnFill(fill: Color, content: @Composable () -> Unit) {
+    val colors = LocalColors.current.let { it.copy(ink = it.on(fill)) }
+    CompositionLocalProvider(LocalColors provides colors, LocalContentColor provides colors.ink, content = content)
+}
 
 private val LocalColors = staticCompositionLocalOf<ArsenalColors> { error("No ArsenalTheme") }
 
@@ -105,15 +123,19 @@ fun ArsenalTheme(content: @Composable () -> Unit) {
         sky = colorResource(R.color.arsenal_sky),
         yellow = colorResource(R.color.arsenal_yellow),
         leaf = colorResource(R.color.arsenal_leaf),
+        line = colorResource(R.color.arsenal_ink),
+        onAccent = colorResource(R.color.arsenal_on_accent),
+        shadow = colorResource(R.color.arsenal_shadow),
     )
-    val scheme = lightColorScheme(
+    val base = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()
+    val scheme = base.copy(
         primary = c.ink, onPrimary = c.paper,
-        primaryContainer = c.yellow, onPrimaryContainer = c.ink,
+        primaryContainer = c.yellow, onPrimaryContainer = c.onAccent,
         secondary = c.ink, onSecondary = c.paper,
-        secondaryContainer = c.sky, onSecondaryContainer = c.ink,
+        secondaryContainer = c.sky, onSecondaryContainer = c.onAccent,
         tertiary = c.ink, onTertiary = c.paper,
-        tertiaryContainer = c.yellow, onTertiaryContainer = c.ink,
-        error = c.red, onError = c.ink,
+        tertiaryContainer = c.yellow, onTertiaryContainer = c.onAccent,
+        error = c.red, onError = c.onAccent,
         background = c.paper, onBackground = c.ink,
         surface = c.surface, onSurface = c.ink,
         surfaceVariant = c.paper, onSurfaceVariant = c.ink,
@@ -123,7 +145,7 @@ fun ArsenalTheme(content: @Composable () -> Unit) {
         outline = c.ink, outlineVariant = c.ink,
     )
     val shapes = Shapes(Arsenal.shape, Arsenal.shape, Arsenal.shape, Arsenal.shape, Arsenal.shape)
-    CompositionLocalProvider(LocalColors provides c) {
+    CompositionLocalProvider(LocalColors provides c, LocalContentColor provides c.ink) {
         MaterialTheme(colorScheme = scheme, typography = Type, shapes = shapes, content = content)
     }
 }

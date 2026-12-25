@@ -140,7 +140,7 @@ private fun DayCell(
             .background(fill, Arsenal.shape)
             .border(
                 if (selected) Arsenal.border else Arsenal.thinBorder,
-                if (selected) colors.ink else colors.ink.copy(alpha = 0.15f),
+                if (selected) colors.line else colors.line.copy(alpha = 0.15f),
                 Arsenal.shape,
             )
             .selectable(selected, role = Role.Button, onClick = onClick)
@@ -153,8 +153,8 @@ private fun DayCell(
             date.dayOfMonth.toString(),
             style = if (today) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
             textDecoration = if (today) TextDecoration.Underline else null,
-            color = colors.ink,
+            color = colors.on(fill),
         )
-        Text(sign, style = MaterialTheme.typography.labelSmall, color = colors.ink)
+        Text(sign, style = MaterialTheme.typography.labelSmall, color = colors.on(fill))
     }
 }

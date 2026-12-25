@@ -1,10 +1,10 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="Theme.Omni" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Theme.Omni" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
         <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="o_mr1">shortEdges</item>
         <item name="android:windowBackground">@color/arsenal_paper</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+        <item name="android:windowLightStatusBar">@bool/light_bars</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">@bool/light_bars</item>
         <item name="fontFamily">@font/space_grotesk_family</item>
         <item name="android:fontFamily">@font/space_grotesk_family</item>
         <item name="viewInflaterClass">uk.akane.omni.logic.ui.ViewCompatInflater</item>
@@ -20,19 +20,19 @@
         <item name="colorPrimary">@color/arsenal_ink</item>
         <item name="colorOnPrimary">@color/arsenal_paper</item>
         <item name="colorPrimaryContainer">@color/arsenal_yellow</item>
-        <item name="colorOnPrimaryContainer">@color/arsenal_ink</item>
+        <item name="colorOnPrimaryContainer">@color/arsenal_on_accent</item>
         <item name="colorSecondary">@color/arsenal_ink</item>
         <item name="colorOnSecondary">@color/arsenal_paper</item>
         <item name="colorSecondaryContainer">@color/arsenal_leaf</item>
-        <item name="colorOnSecondaryContainer">@color/arsenal_ink</item>
+        <item name="colorOnSecondaryContainer">@color/arsenal_on_accent</item>
         <item name="colorTertiary">@color/arsenal_red</item>
-        <item name="colorOnTertiary">@color/arsenal_ink</item>
+        <item name="colorOnTertiary">@color/arsenal_on_accent</item>
         <item name="colorTertiaryContainer">@color/arsenal_sky</item>
-        <item name="colorOnTertiaryContainer">@color/arsenal_ink</item>
+        <item name="colorOnTertiaryContainer">@color/arsenal_on_accent</item>
         <item name="colorError">@color/arsenal_red</item>
-        <item name="colorOnError">@color/arsenal_ink</item>
+        <item name="colorOnError">@color/arsenal_on_accent</item>
         <item name="colorErrorContainer">@color/arsenal_red</item>
-        <item name="colorOnErrorContainer">@color/arsenal_ink</item>
+        <item name="colorOnErrorContainer">@color/arsenal_on_accent</item>
         <item name="android:colorBackground">@color/arsenal_paper</item>
         <item name="colorOnBackground">@color/arsenal_ink</item>
         <item name="colorSurface">@color/arsenal_surface</item>
@@ -62,7 +62,7 @@
     <style name="Widget.Arsenal.ToolButton" parent="Widget.Material3.Button">
         <item name="android:background">@drawable/manga_button</item>
         <item name="backgroundTint">@null</item>
-        <item name="iconTint">@color/arsenal_ink</item>
+        <item name="iconTint">@color/tool_icon</item>
     </style>
 
     <style name="ThemeOverlay.App.MaterialAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog.Centered">

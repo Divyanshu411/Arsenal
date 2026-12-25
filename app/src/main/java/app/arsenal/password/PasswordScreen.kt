@@ -114,7 +114,6 @@ fun PasswordScreen() {
             Text(
                 made ?: result.exceptionOrNull()?.message ?: "Something went wrong.",
                 style = if (made != null) type.bodySmall.copy(fontSize = 22.sp, lineHeight = 30.sp) else type.bodyLarge,
-                color = ink,
             )
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Arsenal.gap)) {

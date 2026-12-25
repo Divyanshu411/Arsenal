@@ -47,12 +47,34 @@ fun scheduleUpdates(context: Context) {
     )
 }
 
+/** The release newer than this one, or null when this is the latest. */
+suspend fun findUpdate(): Release? = withContext(Dispatchers.IO) {
+    newerRelease(open(BuildConfig.UPDATE_URL).use { it.reader().readText() }, BuildConfig.VERSION_CODE)
+}
+
+/** Downloads and installs the latest release, closing the app. */
+fun updateNow(context: Context) {
+    WorkManager.getInstance(context).enqueueUniqueWork(
+        "update-now",
+        ExistingWorkPolicy.KEEP,
+        OneTimeWorkRequestBuilder<UpdateWorker>()
+            .setInputData(workDataOf(NOW to true))
+            .setConstraints(online)
+            .build(),
+    )
+}
+
+private fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).run {
+    connectTimeout = 30_000
+    readTimeout = 30_000
+    if (responseCode != HttpURLConnection.HTTP_OK) throw IOException("$responseCode from $url")
+    inputStream
+}
+
 class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         try {
-            val release = open(BuildConfig.UPDATE_URL)?.use { it.reader().readText() }
-                ?.let { newerRelease(it, BuildConfig.VERSION_CODE) }
-                ?: return@withContext Result.success()
+            val release = findUpdate() ?: return@withContext Result.success()
             // Installing closes the app, so while it is in use (or a torrent or the torch runs) only offer.
             if (!inputData.getBoolean(NOW, false) && inUse()) offer(applicationContext) else install(release)
             Result.success()
@@ -67,13 +89,6 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         return state.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
     }
 
-    /** Null when there is nothing there, e.g. no release yet. */
-    private fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).run {
-        connectTimeout = 30_000
-        readTimeout = 30_000
-        if (responseCode == HttpURLConnection.HTTP_OK) inputStream else null
-    }
-
     private fun install(release: Release) {
         val installer = applicationContext.packageManager.packageInstaller
         installer.mySessions.forEach { runCatching { installer.abandonSession(it.sessionId) } }
@@ -84,8 +99,7 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         }
         val id = installer.createSession(params)
         installer.openSession(id).use { session ->
-            val apk = open(release.apkUrl) ?: throw IOException("No file at ${release.apkUrl}")
-            apk.use { input ->
+            open(release.apkUrl).use { input ->
                 session.openWrite("apk", 0, -1).use { output ->
                     input.copyTo(output)
                     session.fsync(output)
@@ -105,14 +119,7 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
 class UpdateReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            ACTION_INSTALL -> WorkManager.getInstance(context).enqueueUniqueWork(
-                "update-now",
-                ExistingWorkPolicy.KEEP,
-                OneTimeWorkRequestBuilder<UpdateWorker>()
-                    .setInputData(workDataOf(NOW to true))
-                    .setConstraints(online)
-                    .build(),
-            )
+            ACTION_INSTALL -> updateNow(context)
 
             ACTION_STATUS -> {
                 if (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, 0) != PackageInstaller.STATUS_PENDING_USER_ACTION) return

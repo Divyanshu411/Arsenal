@@ -11,11 +11,9 @@ import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
 
 import org.proninyaroslav.libretorrent.R;
 import org.proninyaroslav.libretorrent.core.RepositoryHelper;
-import org.proninyaroslav.libretorrent.core.model.data.preferences.PrefTheme;
 import org.proninyaroslav.libretorrent.core.settings.SettingsRepository;
 import org.proninyaroslav.libretorrent.core.utils.LocaleHelper;
 
@@ -82,9 +80,7 @@ public abstract class ThemeActivity extends AppCompatActivity implements SharedP
         if (key == null) {
             return;
         }
-        if (key.equals(getString(R.string.pref_key_theme))) {
-            onThemeChange();
-        } else if (key.equals(getString(R.string.pref_key_locale))) {
+        if (key.equals(getString(R.string.pref_key_locale))) {
             onLocaleChange();
         } else if (key.equals(getString(R.string.pref_key_theme_dynamic_colors))) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -95,17 +91,6 @@ public abstract class ThemeActivity extends AppCompatActivity implements SharedP
                 recreate();
             }
         }
-    }
-
-    private void onThemeChange() {
-        PrefTheme theme = pref.theme();
-        int mode = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
-        if (theme instanceof PrefTheme.Light) {
-            mode = AppCompatDelegate.MODE_NIGHT_NO;
-        } else if (theme instanceof PrefTheme.Dark) {
-            mode = AppCompatDelegate.MODE_NIGHT_YES;
-        }
-        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
     }
 
     private void onLocaleChange() {

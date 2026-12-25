@@ -65,7 +65,7 @@ fun WheelDial(
         val radius = (size.minDimension - drop * 2) / 2
         val disc = Rect(center, radius)
 
-        drawCircle(c.ink, radius, center + Offset(drop, drop))
+        drawCircle(c.shadow, radius, center + Offset(drop, drop))
         drawCircle(c.surface, radius)
 
         val count = names.size
@@ -75,13 +75,13 @@ fun WheelDial(
             val square = Size(radius * 2, radius * 2)
             val room = (radius * 0.64f).toInt().coerceAtLeast(1)
             val fontSize = ((slice * 0.45f).coerceIn(7f, 16f) * wheelTextScale(textSize)).sp
-            val style = type.copy(color = c.ink, fontSize = fontSize, lineHeight = fontSize)
+            val style = type.copy(color = c.onAccent, fontSize = fontSize, lineHeight = fontSize)
             rotate(rotation()) {
                 fills.forEachIndexed { i, fill ->
                     drawArc(fill, -90f + i * slice, slice, useCenter = true, topLeft = corner, size = square)
                 }
                 for (i in 0 until count) {
-                    drawLine(c.ink, center, polar(-90f + i * slice, radius), strokeWidth = Arsenal.border.toPx())
+                    drawLine(c.onAccent, center, polar(-90f + i * slice, radius), strokeWidth = Arsenal.border.toPx())
                 }
                 names.forEachIndexed { i, name ->
                     val text = measurer.measure(
@@ -109,7 +109,7 @@ fun WheelDial(
                 var x = disc.left + if (row % 2 == 0) 0f else step / 2
                 while (x < disc.right) {
                     val depth = (hypot(x - light.x, y - light.y) - radius * 0.94f) / (radius * 0.24f)
-                    if (depth > 0f) drawCircle(c.ink, step * 0.3f * depth.coerceAtMost(1f), Offset(x, y), alpha = 0.45f)
+                    if (depth > 0f) drawCircle(c.onAccent, step * 0.3f * depth.coerceAtMost(1f), Offset(x, y), alpha = 0.45f)
                     x += step
                 }
                 y += step * 0.87f
@@ -117,10 +117,10 @@ fun WheelDial(
             }
         }
 
-        drawCircle(c.ink, radius - rim / 2, style = Stroke(rim))
+        drawCircle(c.line, radius - rim / 2, style = Stroke(rim))
         drawCircle(c.surface, radius * 0.11f)
-        drawCircle(c.ink, radius * 0.11f, style = Stroke(rim * 0.7f))
-        drawCircle(c.ink, radius * 0.03f)
+        drawCircle(c.line, radius * 0.11f, style = Stroke(rim * 0.7f))
+        drawCircle(c.line, radius * 0.03f)
 
         val top = center.y - radius
         val half = 17.dp.toPx()
@@ -130,7 +130,7 @@ fun WheelDial(
             lineTo(center.x, top + 22.dp.toPx())
             close()
         }
-        drawPath(wedge, c.ink)
+        drawPath(wedge, c.line)
         drawPath(wedge, c.surface, style = Stroke(1.5.dp.toPx()))
     }
 }

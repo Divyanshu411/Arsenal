@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The level's tilted half and the figure on it. A cream half would glare at night. -->
+    <color name="level_fill">#3A382F</color>
+    <color name="level_on_fill">@color/arsenal_ink</color>
+</resources>

@@ -102,7 +102,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/cm"
                 android:textSize="22sp"
-                android:textColor="?colorOnSurface"
+                android:textColor="@color/arsenal_on_accent"
                 android:includeFontPadding="false"
                 android:layout_marginStart="12dp"
                 />
@@ -116,7 +116,7 @@
                 android:layout_marginBottom="8dp"
                 android:layout_marginEnd="10dp"
                 android:layout_marginStart="6dp"
-                app:tint="?colorOnSurface"
+                app:tint="@color/arsenal_on_accent"
                 />
 
         </LinearLayout>
@@ -148,7 +148,7 @@
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="8dp"
                 android:layout_marginStart="10dp"
-                app:tint="?colorOnSurface"
+                app:tint="@color/arsenal_on_accent"
                 />
 
             <TextView
@@ -156,7 +156,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/in"
                 android:textSize="22sp"
-                android:textColor="?colorOnSurface"
+                android:textColor="@color/arsenal_on_accent"
                 android:includeFontPadding="false"
                 android:layout_marginStart="6dp"
                 android:layout_marginEnd="12dp"

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="arsenal_paper">#171714</color>
+    <color name="arsenal_ink">#EDE8D8</color>
+    <color name="arsenal_surface">#23221E</color>
+    <color name="arsenal_muted">#ACA89A</color>
+    <!-- Black would vanish into the page, so the hard shadow is a warm grey. -->
+    <color name="arsenal_shadow">#5E5A4F</color>
+</resources>

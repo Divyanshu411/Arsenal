@@ -134,8 +134,8 @@ fun HomeScreen(onOpen: (Screen) -> Unit, onTool: (Int) -> Unit) {
 
                     if (context.store.damaged) {
                         Panel(Modifier.fillMaxWidth(), color = colors.red) {
-                            Text("The data file cannot be read.", style = type.titleMedium, color = colors.ink)
-                            Text("It has been left untouched. Import a backup to carry on.", style = type.bodyMedium, color = colors.ink)
+                            Text("The data file cannot be read.", style = type.titleMedium)
+                            Text("It has been left untouched. Import a backup to carry on.", style = type.bodyMedium)
                             ImportButton()
                         }
                     }
@@ -143,7 +143,7 @@ fun HomeScreen(onOpen: (Screen) -> Unit, onTool: (Int) -> Unit) {
                     Panel(Modifier.fillMaxWidth(), color = colors.yellow) {
                         Label(now.format(DateTimeFormatter.ofPattern("EEEE · d MMMM")))
                         Spacer(Modifier.height(10.dp))
-                        Text("Make today\ncount.", style = type.headlineLarge, color = colors.ink)
+                        Text("Make today\ncount.", style = type.headlineLarge)
                     }
                 }
             }
@@ -179,7 +179,7 @@ fun HomeScreen(onOpen: (Screen) -> Unit, onTool: (Int) -> Unit) {
                             ) {
                                 ArtIcon(tool.icon, 64.dp)
                                 Spacer(Modifier.weight(1f))
-                                Text(tool.name, style = type.titleMedium, color = colors.ink)
+                                Text(tool.name, style = type.titleMedium)
                             }
                         }
                     }
@@ -225,7 +225,7 @@ private fun MedicineTile(
                 else -> "Next"
             }
             Label(state + " · " + timeText(context, next.first.due.toLocalTime()))
-            Text(medicine.name, style = type.titleMedium, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(medicine.name, style = type.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (due) {
                 InkButton("Taken", {
                     // The tile moves on to the next dose; a double tap must not mark that too.
@@ -237,7 +237,7 @@ private fun MedicineTile(
             }
         } else {
             Label("Medicine")
-            Text("Nothing due", style = type.titleMedium, color = colors.ink)
+            Text("Nothing due", style = type.titleMedium)
         }
     }
 }
@@ -264,7 +264,7 @@ private fun EventsTile(
         Label(event?.let { daysLeftText(it.second) } ?: "Events")
         Text(
             event?.first?.title ?: "Nothing soon",
-            style = type.titleMedium, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = type.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
 }

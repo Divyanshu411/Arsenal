@@ -2,6 +2,7 @@ package uk.akane.omni.logic
 
 import android.animation.TimeInterpolator
 import android.content.Context
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.hardware.SensorManager
@@ -27,8 +28,9 @@ val Context.isLocationPermissionGranted: Boolean
 			|| doIHavePermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
 
 fun ComponentActivity.enableEdgeToEdgeProperly() {
-	// The app is light only: dark icons on both bars, whatever the phone is set to.
-	val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+	val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+	val bars = if (night) SystemBarStyle.dark(Color.TRANSPARENT)
+		else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
 	enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
 }
 

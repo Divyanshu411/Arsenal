@@ -2,7 +2,7 @@ package app.arsenal.wheel
 
 import app.arsenal.design.R as DesignR
 import androidx.compose.ui.res.painterResource
-import androidx.compose.foundation.Image
+import androidx.compose.material3.Icon
 import uk.akane.omni.R
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -71,6 +71,7 @@ import app.arsenal.ui.Field
 import app.arsenal.ui.InkButton
 import app.arsenal.ui.InkDialog
 import app.arsenal.ui.Label
+import app.arsenal.ui.OnFill
 import app.arsenal.ui.Panel
 import app.arsenal.ui.paper
 import kotlinx.coroutines.launch
@@ -145,17 +146,20 @@ fun WheelScreen() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Arsenal.gap),
     ) {
-        Column(Modifier.fillMaxWidth()) {
-            Label((wheel?.name ?: "Spin the wheel") + if (winner != null) " · picked ✦" else "")
-            Text(
-                if (under >= 0) options[under] else if (ready) "Who decides?" else "Add options",
-                style = type.displayMedium,
-                color = colors.ink,
-                // The pick is named only here, so it gets room to be read in full.
-                maxLines = if (winner != null) 2 else 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            HorizontalDivider(Modifier.padding(top = 6.dp), thickness = 3.dp, color = colors.ink)
+        // The page takes the winning colour, so the heading has to read on it.
+        OnFill(page) {
+            Column(Modifier.fillMaxWidth()) {
+                Label((wheel?.name ?: "Spin the wheel") + if (winner != null) " · picked ✦" else "")
+                Text(
+                    if (under >= 0) options[under] else if (ready) "Who decides?" else "Add options",
+                    style = type.displayMedium,
+                    color = Arsenal.colors.ink,
+                    // The pick is named only here, so it gets room to be read in full.
+                    maxLines = if (winner != null) 2 else 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                HorizontalDivider(Modifier.padding(top = 6.dp), thickness = 3.dp, color = Arsenal.colors.ink)
+            }
         }
 
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -295,7 +299,7 @@ private fun OptionsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit) {
                             .clickable(role = Role.Button) { painting = -1; onEdit { it.without(i) } }
                             .semantics { contentDescription = "Remove $option" },
                         contentAlignment = Alignment.Center,
-                    ) { Image(painterResource(DesignR.drawable.ic_ui_close), contentDescription = null, Modifier.size(20.dp)) }
+                    ) { Icon(painterResource(DesignR.drawable.ic_ui_close), contentDescription = null, Modifier.size(20.dp), tint = ink) }
                 }
                 if (painting == i) {
                     FlowRow {

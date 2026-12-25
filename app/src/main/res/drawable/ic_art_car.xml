@@ -1,10 +1,10 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp" android:height="48dp"
     android:viewportWidth="48" android:viewportHeight="48">
-    <path android:pathData="M10,24l5,-11a3,3 0,0 1,3,-2h12a3,3 0,0 1,3,2l5,11z" android:fillColor="@color/arsenal_sky" android:strokeColor="@color/arsenal_ink" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M9,23h30a4,4 0,0 1,4,4v6a4,4 0,0 1,-4,4h-30a4,4 0,0 1,-4,-4v-6a4,4 0,0 1,4,-4z" android:fillColor="@color/arsenal_red" android:strokeColor="@color/arsenal_ink" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M9,37a5,5 0,1 0,10,0a5,5 0,1 0,-10,0z" android:fillColor="@color/arsenal_ink" android:strokeColor="@color/arsenal_ink" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M29,37a5,5 0,1 0,10,0a5,5 0,1 0,-10,0z" android:fillColor="@color/arsenal_ink" android:strokeColor="@color/arsenal_ink" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M10.5,29a2.5,2.5 0,1 0,5.0,0a2.5,2.5 0,1 0,-5.0,0z" android:fillColor="@color/arsenal_yellow" android:strokeColor="@color/arsenal_ink" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" />
-    <path android:pathData="M32.5,29a2.5,2.5 0,1 0,5.0,0a2.5,2.5 0,1 0,-5.0,0z" android:fillColor="@color/arsenal_yellow" android:strokeColor="@color/arsenal_ink" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M10,24l5,-11a3,3 0,0 1,3,-2h12a3,3 0,0 1,3,2l5,11z" android:fillColor="@color/arsenal_sky" android:strokeColor="@color/arsenal_on_accent" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M9,23h30a4,4 0,0 1,4,4v6a4,4 0,0 1,-4,4h-30a4,4 0,0 1,-4,-4v-6a4,4 0,0 1,4,-4z" android:fillColor="@color/arsenal_red" android:strokeColor="@color/arsenal_on_accent" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M9,37a5,5 0,1 0,10,0a5,5 0,1 0,-10,0z" android:fillColor="@color/arsenal_on_accent" android:strokeColor="@color/arsenal_ink" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M29,37a5,5 0,1 0,10,0a5,5 0,1 0,-10,0z" android:fillColor="@color/arsenal_on_accent" android:strokeColor="@color/arsenal_ink" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M10.5,29a2.5,2.5 0,1 0,5.0,0a2.5,2.5 0,1 0,-5.0,0z" android:fillColor="@color/arsenal_yellow" android:strokeColor="@color/arsenal_on_accent" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M32.5,29a2.5,2.5 0,1 0,5.0,0a2.5,2.5 0,1 0,-5.0,0z" android:fillColor="@color/arsenal_yellow" android:strokeColor="@color/arsenal_on_accent" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" />
 </vector>

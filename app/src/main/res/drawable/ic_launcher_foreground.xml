@@ -4,7 +4,7 @@
     <group>
         <clip-path android:pathData="M45,29H63A16,16 0,0 1,79 45V63A16,16 0,0 1,63 79H45A16,16 0,0 1,29 63V45A16,16 0,0 1,45 29z" />
         <path android:pathData="M29,29L59,29L53,52L29,52z" android:fillColor="@color/arsenal_red" />
-        <path android:pathData="M63,29L79,29L79,52L57,52z" android:fillColor="@color/arsenal_paper" />
+        <path android:pathData="M63,29L79,29L79,52L57,52z" android:fillColor="@color/arsenal_cream" />
         <path android:pathData="M29,56L50,56L44,79L29,79z" android:fillColor="@color/arsenal_sky" />
         <path android:pathData="M54,56L79,56L79,79L48,79z" android:fillColor="@color/arsenal_yellow" />
     </group>

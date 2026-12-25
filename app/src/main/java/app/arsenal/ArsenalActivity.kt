@@ -9,6 +9,17 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import app.arsenal.design.R as DesignR
+import uk.akane.omni.BuildConfig
+import kotlinx.coroutines.launch
+import app.arsenal.update.updateNow
+import app.arsenal.update.findUpdate
+import app.arsenal.update.Release
+import app.arsenal.ui.InkDialog
+import androidx.lifecycle.lifecycleScope
+import androidx.compose.material3.Text
+import app.arsenal.ui.isDarkChosen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,10 +80,18 @@ sealed interface Screen {
     }
 }
 
-class ArsenalActivity : ComponentActivity() {
+class ArsenalActivity : AppCompatActivity() {
+    private var update by mutableStateOf<Release?>(null)
+    /** The release answered "Later", so that coming back from a tool does not ask again. */
+    private var putOff = 0
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        val bars = if (isDarkChosen(this)) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        }
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         setContent { ArsenalTheme { App() } }
     }
@@ -81,6 +100,12 @@ class ArsenalActivity : ComponentActivity() {
         super.onStart()
         // Also restores the alarm if the system dropped it.
         fire(this)
+        // A debug build is another package, which a release cannot be installed over.
+        if (!BuildConfig.DEBUG) lifecycleScope.launch {
+            // Offline or GitHub unreachable: stay quiet, the next opening tries again.
+            val found = runCatching { findUpdate() }.getOrNull()
+            update = found?.takeIf { it.code != putOff }
+        }
     }
 
     @Composable
@@ -96,6 +121,15 @@ class ArsenalActivity : ComponentActivity() {
             }
         }
         BackHandler(enabled = stack.size > 1) { back() }
+        update?.let { release ->
+            InkDialog(
+                "Version ${release.version} is out", "Update",
+                onConfirm = { update = null; updateNow(this) },
+                onDismiss = { putOff = release.code; update = null },
+                confirmIcon = DesignR.drawable.ic_ui_refresh,
+                dismiss = "Later",
+            ) { Text("Arsenal will close.") }
+        }
 
         val key = stack.lastIndex.toString() + stack.last()
         states.SaveableStateProvider(key) {
