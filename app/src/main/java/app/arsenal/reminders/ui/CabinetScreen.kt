@@ -1,5 +1,6 @@
 package app.arsenal.reminders.ui
 
+import uk.akane.omni.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -37,15 +38,12 @@ fun CabinetTab(data: AppData, onOpen: (Screen) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
 
     InkButton(
-        "+ Add medicine", { onOpen(Screen.Editor(null)) },
-        Modifier.fillMaxWidth(), color = Arsenal.colors.yellow,
+        "Add medicine", { onOpen(Screen.Editor(null)) },
+        Modifier.fillMaxWidth(), color = Arsenal.colors.yellow, icon = R.drawable.ic_ui_add,
     )
     if (data.medicines.isEmpty()) {
         Panel(Modifier.fillMaxWidth()) {
-            Text(
-                "Nothing here yet. Tap Add medicine to note what is at home.",
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            Text("Nothing here yet.", style = MaterialTheme.typography.bodyLarge)
         }
     } else {
         Field(query, { query = it }, "Search")

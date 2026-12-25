@@ -1,5 +1,6 @@
 package app.arsenal.reminders.ui
 
+import uk.akane.omni.R
 import android.Manifest
 import android.app.NotificationManager
 import android.content.Context
@@ -78,6 +79,7 @@ fun NotificationGate() {
                     context.startActivity(screen.putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
                 },
                 color = Arsenal.colors.surface,
+                icon = R.drawable.ic_ui_settings,
             )
         }
     }

@@ -1,5 +1,9 @@
 package app.arsenal.ui
 
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.Row
+import uk.akane.omni.R
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -110,7 +114,7 @@ fun Page(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(Arsenal.gap),
     ) {
-        if (onBack != null) InkButton("← Back", onBack, color = Arsenal.colors.surface)
+        if (onBack != null) InkButton("Back", onBack, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_back)
         if (title != null) SectionHeading(title)
         content()
     }
@@ -136,23 +140,35 @@ fun Panel(
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .then(inner)
             .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(Arsenal.tight),
         content = content,
     )
 }
 
-/** Outlined button that moves into its shadow while pressed. */
+/**
+ * Outlined button that moves into its shadow while pressed. The [icon] sits before the words, or
+ * above them when [stacked], for buttons that share a narrow row.
+ */
 @Composable
 fun InkButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = Arsenal.colors.red,
+    @DrawableRes icon: Int? = null,
+    stacked: Boolean = false,
 ) {
     val ink = Arsenal.colors.ink
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
     val shift = if (pressed) Arsenal.shadow else 0.dp
+    val picture = @Composable {
+        if (icon != null) Image(painterResource(icon), contentDescription = null, Modifier.size(20.dp))
+    }
+    val words = @Composable {
+        Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = ink, textAlign = TextAlign.Center)
+    }
     Box(modifier.padding(end = Arsenal.shadow, bottom = Arsenal.shadow), propagateMinConstraints = true) {
         Box(
             Modifier
@@ -162,10 +178,26 @@ fun InkButton(
                 .border(if (focused) Arsenal.shadow else Arsenal.border, ink, Arsenal.shape)
                 .clickable(source, indication = null, role = Role.Button, onClick = onClick)
                 .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = if (stacked) 4.dp else 16.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = ink)
+            if (stacked) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    picture()
+                    words()
+                }
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Arsenal.tight),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    picture()
+                    words()
+                }
+            }
         }
     }
 }
@@ -223,7 +255,13 @@ fun Field(
             unfocusedBorderColor = Arsenal.colors.ink,
             focusedBorderColor = Arsenal.colors.ink,
         ),
-        modifier = modifier,
+        modifier = modifier.padding(end = Arsenal.shadow).layout { measurable, constraints ->
+            // Material keeps room above the box for the floating label; the gap between fields
+            // already holds it, so the box sits as close to what is above as anything else does.
+            val field = measurable.measure(constraints)
+            val above = 8.dp.roundToPx()
+            layout(field.width, field.height - above) { field.place(0, -above) }
+        },
     )
 }
 
@@ -252,6 +290,7 @@ fun InkDialog(
     confirm: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    confirmIcon: Int = R.drawable.ic_ui_check,
     content: @Composable () -> Unit,
 ) {
     AlertDialog(
@@ -261,8 +300,8 @@ fun InkDialog(
         containerColor = Arsenal.colors.surface,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         text = content,
-        confirmButton = { InkButton(confirm, onConfirm) },
-        dismissButton = { InkButton("Cancel", onDismiss, color = Arsenal.colors.surface) },
+        confirmButton = { InkButton(confirm, onConfirm, icon = confirmIcon) },
+        dismissButton = { InkButton("Cancel", onDismiss, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_close) },
     )
 }
 
@@ -275,6 +314,7 @@ fun DateButton(date: LocalDate?, empty: String, onPick: (LocalDate) -> Unit) {
         date?.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy")) ?: empty,
         { open = true },
         color = Arsenal.colors.surface,
+        icon = R.drawable.ic_ui_calendar,
     )
     if (open) {
         // The picker counts in UTC days.
@@ -287,9 +327,11 @@ fun DateButton(date: LocalDate?, empty: String, onPick: (LocalDate) -> Unit) {
                 InkButton("OK", {
                     state.selectedDateMillis?.let { onPick(LocalDate.ofEpochDay(it / DAY_MILLIS)) }
                     open = false
-                })
+                }, icon = R.drawable.ic_ui_check)
             },
-            dismissButton = { InkButton("Cancel", { open = false }, color = Arsenal.colors.surface) },
+            dismissButton = {
+                InkButton("Cancel", { open = false }, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_close)
+            },
         ) { DatePicker(state) }
     }
 }

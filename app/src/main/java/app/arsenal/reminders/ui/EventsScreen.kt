@@ -1,5 +1,6 @@
 package app.arsenal.reminders.ui
 
+import uk.akane.omni.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -48,19 +49,19 @@ fun daysLeftText(days: Long?): String = when (days) {
 }
 
 @Composable
-fun EventsScreen(onBack: () -> Unit, onOpen: (Screen) -> Unit) {
+fun EventsScreen(onOpen: (Screen) -> Unit) {
     val data by LocalContext.current.store.data.collectAsState()
     val now = rememberNow()
 
-    Page("Events", onBack) {
+    Page("Events") {
         NotificationGate()
         InkButton(
-            "+ Add event", { onOpen(Screen.EventEditor(null)) },
-            Modifier.fillMaxWidth(), color = Arsenal.colors.yellow,
+            "Add event", { onOpen(Screen.EventEditor(null)) },
+            Modifier.fillMaxWidth(), color = Arsenal.colors.yellow, icon = R.drawable.ic_ui_add,
         )
         if (data.events.isEmpty()) {
             Panel(Modifier.fillMaxWidth()) {
-                Text("No events yet. Birthdays, renewals, trips.", style = MaterialTheme.typography.bodyLarge)
+                Text("No events yet.", style = MaterialTheme.typography.bodyLarge)
             }
         }
         upcoming(data, now.toLocalDate()).forEach { (event, days) ->
@@ -116,8 +117,8 @@ fun EventEditor(eventId: String?, onBack: () -> Unit) {
         }
         Label("Date")
         DateButton(LocalDate.parse(date), "Pick a date") { date = it.toString() }
-        Label("Time of the reminder")
-        InkButton(timeText(context, minute), { pickingTime = true }, color = Arsenal.colors.surface)
+        Label("Time")
+        InkButton(timeText(context, minute), { pickingTime = true }, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_clock)
         Chip("Repeats yearly", yearly) { yearly = !yearly }
         Label("Remind me")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -127,9 +128,12 @@ fun EventEditor(eventId: String?, onBack: () -> Unit) {
             }
         }
         error?.let { Panel(Modifier.fillMaxWidth(), color = Arsenal.colors.red) { Text(it) } }
-        InkButton("Save", ::save, Modifier.fillMaxWidth())
+        InkButton("Save", ::save, Modifier.fillMaxWidth(), icon = R.drawable.ic_ui_check)
         if (old != null) {
-            InkButton("Delete", { deleting = true }, Modifier.fillMaxWidth(), color = Arsenal.colors.surface)
+            InkButton(
+                "Delete", { deleting = true }, Modifier.fillMaxWidth(),
+                color = Arsenal.colors.surface, icon = R.drawable.ic_ui_trash,
+            )
         }
     }
 
@@ -140,6 +144,7 @@ fun EventEditor(eventId: String?, onBack: () -> Unit) {
         InkDialog(
             title = "Delete ${old.title}?",
             confirm = "Delete",
+            confirmIcon = R.drawable.ic_ui_trash,
             onConfirm = {
                 deleting = false
                 edit(context) { data -> data.copy(events = data.events.filterNot { it.id == old.id }) }

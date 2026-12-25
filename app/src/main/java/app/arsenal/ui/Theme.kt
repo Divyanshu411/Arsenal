@@ -41,7 +41,10 @@ object Arsenal {
     val border = 2.5.dp
     val thinBorder = 1.5.dp
     val shadow = 4.dp
+    /** Between panels and buttons. */
     val gap = 14.dp
+    /** Between things inside one panel, or an icon and its words. */
+    val tight = 8.dp
     val shape = RoundedCornerShape(4.dp)
 }
 

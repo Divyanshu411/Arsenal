@@ -6,6 +6,7 @@ One lightweight personal Android app ("Arsenal") replacing several small ones. P
 ## Done
 Plans 1 and 2 are built on branch `arsenal` (local git, never push). Tested on the emulator only.
 - Home: every tool is a tile in one grid; hold a tile to move it (order kept in SharedPreferences "home").
+- Look rules: icons on buttons (`ic_ui_*`), no helper text, `Arsenal.gap`/`tight` spacing; no on-screen Back on Medicine, Events, Password, Wheel.
 - Medicine and event reminders, backup, compass/level/ruler/flashlight, manga look.
 - Wheel: per-option colours, background takes the winning colour, sliders for repeats, spin length, speed.
 - Password/passphrase generator (from KeePassDX).
@@ -30,6 +31,7 @@ Plans 1 and 2 are built on branch `arsenal` (local git, never push). Tested on t
 2. Set Arsenal to "Never sleeping apps" in Samsung battery settings.
 
 ## Not verified
+- Home medicine tile with a dose due (restyled, not seen on screen).
 - Scanner: camera capture and OCR (only photo import, corners, PDF save and share were tried).
 - Password copy: that the clipboard preview hides it.
 - Wheel: speed/duration sliders by eye, wheel rename/delete, 20 options, landscape.

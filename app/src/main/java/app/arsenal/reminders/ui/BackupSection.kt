@@ -1,5 +1,8 @@
 package app.arsenal.reminders.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import uk.akane.omni.R
 import android.app.NotificationManager
 import android.content.Context
 import android.net.Uri
@@ -42,7 +45,7 @@ private fun export(context: Context, uri: Uri) {
 
 /** Pick a backup, check it, confirm, then replace everything with it. */
 @Composable
-fun ImportButton() {
+fun ImportButton(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var chosen by remember { mutableStateOf<AppData?>(null) }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -53,7 +56,10 @@ fun ImportButton() {
         if (chosen == null) say(context, "This is not an Arsenal backup")
     }
 
-    InkButton("Import backup", { open.launch(arrayOf("*/*")) }, color = Arsenal.colors.surface)
+    InkButton(
+        "Import", { open.launch(arrayOf("*/*")) }, modifier,
+        color = Arsenal.colors.surface, icon = R.drawable.ic_ui_import,
+    )
 
     chosen?.let { backup ->
         InkDialog(
@@ -88,8 +94,14 @@ fun BackupSection() {
 
     Panel(Modifier.fillMaxWidth()) {
         Label("Backup")
-        Text("Medicines, history, events and wheels in one file.", style = MaterialTheme.typography.bodyMedium)
-        if (!context.store.damaged) InkButton("Export backup", { save.launch("arsenal-backup.json") })
-        ImportButton()
+        Row(horizontalArrangement = Arrangement.spacedBy(Arsenal.gap)) {
+            if (!context.store.damaged) {
+                InkButton(
+                    "Export", { save.launch("arsenal-backup.json") },
+                    Modifier.weight(1f), icon = R.drawable.ic_ui_export,
+                )
+            }
+            ImportButton(Modifier.weight(1f))
+        }
     }
 }

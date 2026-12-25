@@ -93,10 +93,10 @@ class ArsenalActivity : ComponentActivity() {
         states.SaveableStateProvider(key) {
             when (val screen = Screen.of(stack.last())) {
                 Screen.Home -> HomeScreen(open, ::openTool)
-                Screen.Medicine -> MedicineScreen(back, open)
-                Screen.Events -> EventsScreen(back, open)
+                Screen.Medicine -> MedicineScreen(open)
+                Screen.Events -> EventsScreen(open)
                 Screen.Wheel -> WheelScreen()
-                Screen.Password -> PasswordScreen(back)
+                Screen.Password -> PasswordScreen()
                 is Screen.Editor -> MedicineEditor(screen.medicineId, back)
                 is Screen.EventEditor -> EventEditor(screen.eventId, back)
             }

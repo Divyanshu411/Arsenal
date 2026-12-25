@@ -1,5 +1,6 @@
 package app.arsenal.reminders.ui
 
+import uk.akane.omni.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -153,32 +154,33 @@ fun MedicineEditor(medicineId: String?, onBack: () -> Unit) {
             }
         }
         Field(perDose, { perDose = it }, "$unit per dose", number = true)
-        Field(dose, { dose = it }, "Strength, such as 500 mg (optional)")
-        Field(note, { note = it }, "Note, such as after food")
+        Field(dose, { dose = it }, "Strength (optional)")
+        Field(note, { note = it }, "Note")
 
-        Label("Expiry, as printed on the pack")
+        Label("Expiry")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Field(month, { month = it }, "Month", Modifier.weight(1f), number = true)
             Field(year, { year = it }, "Year", Modifier.weight(1f), number = true)
         }
 
         Label("Stock")
-        Field(stock, { stock = it }, "$unit left (optional)", number = true)
+        Field(stock, { stock = it }, "$unit left", number = true)
         Field(lowAt, { lowAt = it }, "Warn at this many ${form.many} left", number = true)
 
         Chip("Remind me", remind) { remind = !remind }
         if (remind) {
             Panel(Modifier.fillMaxWidth()) {
-                Label("Times (tap one to remove it)")
+                Label("Times")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ints(times).sorted().forEach { t ->
                         InkButton(
-                            timeText(context, t) + "  ✕",
+                            timeText(context, t),
                             { times = (ints(times) - t).joinToString(",") },
                             color = Arsenal.colors.surface,
+                            icon = R.drawable.ic_ui_close,
                         )
                     }
-                    InkButton("+ Time", { pickingTime = true }, color = Arsenal.colors.yellow)
+                    InkButton("Time", { pickingTime = true }, color = Arsenal.colors.yellow, icon = R.drawable.ic_ui_add)
                 }
                 Label("Repeat")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -202,16 +204,19 @@ fun MedicineEditor(medicineId: String?, onBack: () -> Unit) {
                     Label("First day")
                     DateButton(LocalDate.parse(first), "Pick a day") { first = it.toString() }
                 }
-                Label("Last day (optional)")
+                Label("Last day")
                 DateButton(end?.let(LocalDate::parse), "No end date") { end = it.toString() }
-                if (end != null) InkButton("Clear end date", { end = null }, color = Arsenal.colors.surface)
+                if (end != null) InkButton("Clear", { end = null }, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_close)
             }
         }
 
         error?.let { Panel(Modifier.fillMaxWidth(), color = Arsenal.colors.red) { Text(it) } }
-        InkButton("Save", ::save, Modifier.fillMaxWidth())
+        InkButton("Save", ::save, Modifier.fillMaxWidth(), icon = R.drawable.ic_ui_check)
         if (old != null) {
-            InkButton("Delete", { deleting = true }, Modifier.fillMaxWidth(), color = Arsenal.colors.surface)
+            InkButton(
+                "Delete", { deleting = true }, Modifier.fillMaxWidth(),
+                color = Arsenal.colors.surface, icon = R.drawable.ic_ui_trash,
+            )
         }
     }
 
@@ -225,6 +230,7 @@ fun MedicineEditor(medicineId: String?, onBack: () -> Unit) {
         InkDialog(
             title = "Delete ${old.name}?",
             confirm = "Delete",
+            confirmIcon = R.drawable.ic_ui_trash,
             onConfirm = {
                 deleting = false
                 edit(context) { data ->

@@ -19,11 +19,11 @@ private val tabs = listOf("Today", "Medicines", "History")
 
 /** Everything about medicine, in one place. */
 @Composable
-fun MedicineScreen(onBack: () -> Unit, onOpen: (Screen) -> Unit) {
+fun MedicineScreen(onOpen: (Screen) -> Unit) {
     val data by LocalContext.current.store.data.collectAsState()
     var tab by rememberSaveable { mutableStateOf(0) }
 
-    Page("Medicine", onBack) {
+    Page("Medicine") {
         NotificationGate()
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             tabs.forEachIndexed { i, name -> Chip(name, tab == i) { tab = i } }

@@ -1,5 +1,6 @@
 package app.arsenal.password
 
+import uk.akane.omni.R
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -107,7 +108,7 @@ private fun copySecret(context: Context, text: String) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PasswordScreen(onBack: () -> Unit) {
+fun PasswordScreen() {
     val context = LocalContext.current
     val type = MaterialTheme.typography
     val ink = Arsenal.colors.ink
@@ -121,7 +122,7 @@ fun PasswordScreen(onBack: () -> Unit) {
         result = generate(next)
     }
 
-    Page("Password", onBack) {
+    Page("Password") {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip("Password", !options.phrase) { change(options.copy(phrase = false)) }
             Chip("Passphrase", options.phrase) { change(options.copy(phrase = true)) }
@@ -129,17 +130,17 @@ fun PasswordScreen(onBack: () -> Unit) {
 
         Panel(Modifier.fillMaxWidth(), color = Arsenal.colors.yellow) {
             val made = result.getOrNull()
-            Label(if (made != null) "Yours, and nobody else's" else "Cannot make one")
+            if (made == null) Label("Cannot make one")
             Text(
                 made ?: result.exceptionOrNull()?.message ?: "Something went wrong.",
                 style = if (made != null) type.bodySmall.copy(fontSize = 22.sp, lineHeight = 30.sp) else type.bodyLarge,
                 color = ink,
             )
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            InkButton("New", { result = generate(options) })
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Arsenal.gap)) {
+            InkButton("New", { result = generate(options) }, icon = R.drawable.ic_ui_refresh)
             result.getOrNull()?.let { made ->
-                InkButton("Copy", { copySecret(context, made) }, color = Arsenal.colors.surface)
+                InkButton("Copy", { copySecret(context, made) }, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_copy)
             }
         }
 

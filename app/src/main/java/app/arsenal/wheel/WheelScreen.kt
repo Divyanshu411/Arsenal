@@ -1,5 +1,8 @@
 package app.arsenal.wheel
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
+import uk.akane.omni.R
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -32,6 +35,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -138,10 +142,10 @@ fun WheelScreen() {
     Column(
         Modifier.fillMaxSize().paper(page).safeDrawingPadding().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(Arsenal.gap),
     ) {
         Column(Modifier.fillMaxWidth()) {
-            Label(wheel?.name ?: "Spin the wheel")
+            Label((wheel?.name ?: "Spin the wheel") + if (winner != null) " · picked ✦" else "")
             Text(
                 if (under >= 0) options[under] else "Who decides?",
                 style = type.displayMedium,
@@ -171,29 +175,25 @@ fun WheelScreen() {
             },
             { if (ready) spin() else sheet = Sheet.OPTIONS },
             Modifier.fillMaxWidth(),
+            icon = if (ready) R.drawable.ic_ui_spin else R.drawable.ic_ui_add,
         )
 
-        val result = winner?.let { options.getOrNull(it) }
-        Panel(Modifier.fillMaxWidth()) {
-            when {
-                context.store.damaged -> Text("The data file cannot be read, so wheels are not saved.", style = type.bodyMedium, color = colors.ink)
-                result != null -> {
-                    Label("Last pick ✦")
-                    Text("$result. Decision made!", style = type.titleLarge, color = colors.ink)
-                }
-                else -> {
-                    Label("Last pick")
-                    Text(
-                        if (ready) "Nothing yet." else "Add at least two options.",
-                        style = type.titleLarge, color = colors.ink,
-                    )
-                }
+        if (context.store.damaged) {
+            Panel(Modifier.fillMaxWidth(), color = colors.red) {
+                Text("The data file cannot be read, so wheels are not saved.", style = type.bodyMedium, color = colors.ink)
             }
         }
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Options" to Sheet.OPTIONS, "Settings" to Sheet.SETTINGS, "Wheels" to Sheet.WHEELS).forEach { (name, to) ->
-                InkButton(name, { if (!spinning) sheet = to }, Modifier.weight(1f), color = colors.surface)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Arsenal.tight)) {
+            listOf(
+                Triple("Options", Sheet.OPTIONS, R.drawable.ic_ui_list),
+                Triple("Settings", Sheet.SETTINGS, R.drawable.ic_ui_sliders),
+                Triple("Wheels", Sheet.WHEELS, R.drawable.ic_ui_wheel),
+            ).forEach { (name, to, icon) ->
+                InkButton(
+                    name, { if (!spinning) sheet = to }, Modifier.weight(1f),
+                    color = colors.surface, icon = icon, stacked = true,
+                )
             }
         }
     }
@@ -295,7 +295,7 @@ private fun OptionsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit) {
                             .clickable(role = Role.Button) { painting = -1; onEdit { it.without(i) } }
                             .semantics { contentDescription = "Remove $option" },
                         contentAlignment = Alignment.Center,
-                    ) { Text("✕", style = type.titleMedium) }
+                    ) { Image(painterResource(R.drawable.ic_ui_close), contentDescription = null, Modifier.size(20.dp)) }
                 }
                 if (painting == i) {
                     FlowRow {
@@ -317,9 +317,15 @@ private fun OptionsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit) {
             // Done adds and keeps the keyboard up for the next one.
             keyboardActions = KeyboardActions(onDone = { add() }),
             shape = Arsenal.shape,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Arsenal.colors.surface,
+                unfocusedContainerColor = Arsenal.colors.surface,
+                unfocusedBorderColor = ink,
+                focusedBorderColor = ink,
+            ),
             modifier = Modifier.fillMaxWidth(),
         )
-        InkButton("+ Add option", ::add)
+        InkButton("Add option", ::add, icon = R.drawable.ic_ui_add)
     }
 }
 
@@ -345,11 +351,6 @@ private fun SettingsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit) {
     if (options.size >= MIN_OPTIONS && most > 1) {
         val now = (wheel?.repeats ?: 1).coerceIn(1, most)
         Setting("Repeat slices", now, 1..most, { "× $it · ${options.size * it} slices" }) { v -> onEdit { it.copy(repeats = v) } }
-    } else {
-        Text(
-            if (options.size < MIN_OPTIONS) "Add two options to repeat slices." else "Too many options to repeat slices.",
-            style = MaterialTheme.typography.bodyMedium,
-        )
     }
     Setting("Spin length", wheel?.seconds ?: 4, 2..12, { "$it seconds" }) { v -> onEdit { it.copy(seconds = v) } }
     Setting("Speed", wheel?.speed ?: 3, 1..5, { listOf("Lazy", "Easy", "Lively", "Fast", "Wild")[it - 1] }) { v ->
@@ -403,10 +404,10 @@ private fun WheelsSheet(
         wheels.forEach { Chip(it.name, it.id == current?.id) { onPick(it.id) } }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        InkButton("+ New", { name = ""; dialog = "new" })
+        InkButton("New", { name = ""; dialog = "new" }, icon = R.drawable.ic_ui_add)
         if (current != null) {
-            InkButton("Rename", { name = current.name; dialog = "rename" }, color = Arsenal.colors.surface)
-            InkButton("Delete", { dialog = "delete" }, color = Arsenal.colors.surface)
+            InkButton("Rename", { name = current.name; dialog = "rename" }, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_edit)
+            InkButton("Delete", { dialog = "delete" }, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_trash)
         }
     }
 
@@ -428,6 +429,7 @@ private fun WheelsSheet(
             InkDialog(
                 title = "Delete ${it.name}?",
                 confirm = "Delete",
+                confirmIcon = R.drawable.ic_ui_trash,
                 onConfirm = { onDelete(it.id); dialog = "" },
                 onDismiss = { dialog = "" },
             ) { Text("Its options go with it.", style = MaterialTheme.typography.bodyLarge) }

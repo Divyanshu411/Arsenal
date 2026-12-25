@@ -1,5 +1,6 @@
 package app.arsenal.reminders.ui
 
+import uk.akane.omni.R
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -91,13 +92,13 @@ fun TodayTab(data: AppData, onOpen: (Screen) -> Unit) {
             stateStamp(state)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (state != TodayState.TAKEN) {
-                    InkButton("Taken", { once { markDose(context, dose, DoseStatus.TAKEN) } })
+                    InkButton("Taken", { once { markDose(context, dose, DoseStatus.TAKEN) } }, icon = R.drawable.ic_ui_check)
                 }
                 if (state != TodayState.SKIPPED) {
-                    InkButton("Skip", { once { markDose(context, dose, DoseStatus.SKIPPED) } }, color = Arsenal.colors.surface)
+                    InkButton("Skip", { once { markDose(context, dose, DoseStatus.SKIPPED) } }, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_skip)
                 }
                 if (state == TodayState.TAKEN || state == TodayState.SKIPPED) {
-                    InkButton("Undo", { once { edit(context) { unmark(it, dose) } } }, color = Arsenal.colors.surface)
+                    InkButton("Undo", { once { edit(context) { unmark(it, dose) } } }, color = Arsenal.colors.surface, icon = R.drawable.ic_ui_undo)
                 }
             }
         }
@@ -110,16 +111,11 @@ fun TodayTab(data: AppData, onOpen: (Screen) -> Unit) {
             if (days == 0) "No streak yet" else "$days day streak ✦",
             style = MaterialTheme.typography.titleLarge,
         )
-        Text(
-            if (days == 0) "Take every dose today to start one." else "You're showing up for yourself.",
-            style = MaterialTheme.typography.bodyMedium,
-        )
     }
-    Panel(Modifier.fillMaxWidth(), color = Arsenal.colors.yellow, onClick = { onOpen(Screen.Editor(null)) }) {
-        Label("Make it a habit")
-        Text("+ Add reminder", style = MaterialTheme.typography.titleLarge)
-        Text("Name, time, repeat days, note.", style = MaterialTheme.typography.bodyMedium)
-    }
+    InkButton(
+        "Add reminder", { onOpen(Screen.Editor(null)) },
+        Modifier.fillMaxWidth(), color = Arsenal.colors.yellow, icon = R.drawable.ic_ui_add,
+    )
 }
 
 @Composable
@@ -129,7 +125,7 @@ fun HistoryTab(data: AppData) {
 
     if (days.isEmpty()) {
         Panel(Modifier.fillMaxWidth()) {
-            Text("Taken, skipped and missed doses show here for 30 days.", style = MaterialTheme.typography.bodyLarge)
+            Text("No history yet.", style = MaterialTheme.typography.bodyLarge)
         }
     }
     days.forEach { (day, entries) ->

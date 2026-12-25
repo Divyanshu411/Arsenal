@@ -48,7 +48,6 @@ import app.arsenal.reminders.upcoming
 import app.arsenal.reminders.ui.ImportButton
 import app.arsenal.reminders.ui.daysLeftText
 import app.arsenal.reminders.ui.rememberNow
-import app.arsenal.reminders.ui.stateStamp
 import app.arsenal.reminders.ui.timeText
 import app.arsenal.store
 import sh.calvin.reorderable.ReorderableItem
@@ -64,7 +63,6 @@ import uk.akane.omni.R
 private class Tool(
     val id: String,
     val name: String,
-    val line: String,
     val icon: Int,
     val screen: Screen? = null,
     val omni: Int = -1,
@@ -72,16 +70,16 @@ private class Tool(
 )
 
 private val tools = listOf(
-    Tool("compass", "Compass", "Which way is north.", R.drawable.ic_art_compass, omni = 0),
-    Tool("level", "Level", "Is it straight?", R.drawable.ic_art_level, omni = 1),
-    Tool("ruler", "Ruler", "Measure small things.", R.drawable.ic_art_ruler, omni = 2),
-    Tool("flashlight", "Flashlight", "Light it up.", R.drawable.ic_art_flashlight, omni = 3),
-    Tool("wheel", "Wheel", "Let fate pick.", R.drawable.ic_art_wheel, Screen.Wheel),
-    Tool("password", "Password", "Make a strong one.", R.drawable.ic_art_password, Screen.Password),
-    Tool("scanner", "Scanner", "Paper into PDF.", R.drawable.ic_art_scanner, activity = org.fairscan.app.MainActivity::class.java),
+    Tool("compass", "Compass", R.drawable.ic_art_compass, omni = 0),
+    Tool("level", "Level", R.drawable.ic_art_level, omni = 1),
+    Tool("ruler", "Ruler", R.drawable.ic_art_ruler, omni = 2),
+    Tool("flashlight", "Flashlight", R.drawable.ic_art_flashlight, omni = 3),
+    Tool("wheel", "Wheel", R.drawable.ic_art_wheel, Screen.Wheel),
+    Tool("password", "Password", R.drawable.ic_art_password, Screen.Password),
+    Tool("scanner", "Scanner", R.drawable.ic_art_scanner, activity = org.fairscan.app.MainActivity::class.java),
 )
 
-private val TILE_HEIGHT = 176.dp
+private val TILE_HEIGHT = 160.dp
 
 /** Every tool as a tile in one grid; holding a tile picks it up to move it. */
 @Composable
@@ -171,18 +169,13 @@ fun HomeScreen(onOpen: (Screen) -> Unit, onTool: (Int) -> Unit) {
                             },
                             inner = hold.fillMaxWidth().heightIn(min = TILE_HEIGHT),
                         ) {
-                            ArtIcon(tool.icon, 72.dp)
-                            Spacer(Modifier.height(8.dp))
+                            ArtIcon(tool.icon, 64.dp)
+                            Spacer(Modifier.weight(1f))
                             Text(tool.name, style = type.titleMedium, color = colors.ink)
-                            Text(tool.line, style = type.bodyMedium, color = colors.ink)
                         }
                     }
                 }
             }
-        }
-
-        item(key = "hint", span = { GridItemSpan(maxLineSpan) }) {
-            Label("Hold a tile to move it")
         }
     }
 }
@@ -209,25 +202,28 @@ private fun MedicineTile(
     ) {
         val due = next != null && medicine != null && next.second != TodayState.UPCOMING
         // A due dose needs the room for its button more than the picture does.
-        if (!due) ArtIcon(R.drawable.ic_art_medicine, 72.dp)
-        Label("Medicine")
+        if (!due) ArtIcon(R.drawable.ic_art_medicine, 64.dp)
+        if (!due) Spacer(Modifier.weight(1f))
         if (next != null && medicine != null) {
+            val state = when (next.second) {
+                TodayState.DUE -> "Due"
+                TodayState.MISSED -> "Missed"
+                else -> "Next"
+            }
+            Label(state + " · " + timeText(context, next.first.due.toLocalTime()))
             Text(medicine.name, style = type.titleMedium, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(timeText(context, next.first.due.toLocalTime()), style = type.bodyMedium, color = colors.ink)
-            stateStamp(next.second)
             if (due) {
-                Spacer(Modifier.height(8.dp))
                 InkButton("Taken", {
                     // The tile moves on to the next dose; a double tap must not mark that too.
                     if (SystemClock.uptimeMillis() - marked > 1000) {
                         marked = SystemClock.uptimeMillis()
                         markDose(context, next.first, DoseStatus.TAKEN)
                     }
-                })
+                }, icon = R.drawable.ic_ui_check)
             }
         } else {
+            Label("Medicine")
             Text("Nothing due", style = type.titleMedium, color = colors.ink)
-            Text("Doses, list, history.", style = type.bodyMedium, color = colors.ink)
         }
     }
 }
@@ -249,16 +245,12 @@ private fun EventsTile(
         onClick = onClick,
         inner = hold.fillMaxWidth().heightIn(min = TILE_HEIGHT),
     ) {
-        ArtIcon(event?.let { eventIcon(it.first.icon) } ?: R.drawable.ic_art_events, 72.dp)
-        Label("Events")
+        ArtIcon(event?.let { eventIcon(it.first.icon) } ?: R.drawable.ic_art_events, 64.dp)
+        Spacer(Modifier.weight(1f))
+        Label(event?.let { daysLeftText(it.second) } ?: "Events")
         Text(
-            event?.first?.title ?: "Nothing coming up",
-            style = type.titleMedium, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            if (event != null) daysLeftText(event.second) else "Birthdays, trips.",
-            style = type.bodyMedium,
-            color = colors.ink,
+            event?.first?.title ?: "Nothing soon",
+            style = type.titleMedium, color = colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
 }
