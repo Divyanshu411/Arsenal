@@ -1,5 +1,6 @@
 package app.arsenal.wheel
 
+import android.text.format.DateFormat
 import app.arsenal.design.R as DesignR
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
@@ -75,11 +76,14 @@ import app.arsenal.ui.OnFill
 import app.arsenal.ui.Panel
 import app.arsenal.ui.paper
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.UUID
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-private enum class Sheet { NONE, OPTIONS, SETTINGS, WHEELS }
+private enum class Sheet { NONE, OPTIONS, SETTINGS, WHEELS, STATS }
 
 /** The wheel on a manga page; the page takes the colour it lands on. */
 @Composable
@@ -140,6 +144,8 @@ fun WheelScreen() {
             resting = target.mod(360f)
             rotation.snapTo(resting)
             winner = slices[index]
+            val now = System.currentTimeMillis()
+            context.store.update { data -> data.copy(wheels = data.wheels.map { if (it.id == wheel.id) it.spun(now) else it }) }
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             spinning = false
         }
@@ -192,16 +198,20 @@ fun WheelScreen() {
             }
         }
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Arsenal.tight)) {
-            listOf(
-                Triple("Options", Sheet.OPTIONS, DesignR.drawable.ic_ui_list),
-                Triple("Settings", Sheet.SETTINGS, DesignR.drawable.ic_ui_sliders),
-                Triple("Wheels", Sheet.WHEELS, DesignR.drawable.ic_ui_wheel),
-            ).forEach { (name, to, icon) ->
-                InkButton(
-                    name, { if (!spinning) sheet = to }, Modifier.weight(1f),
-                    color = colors.surface, icon = icon, stacked = true,
-                )
+        // Two to a row: four abreast would break the longer names on a narrow phone.
+        listOf(
+            Triple("Options", Sheet.OPTIONS, DesignR.drawable.ic_ui_list),
+            Triple("Settings", Sheet.SETTINGS, DesignR.drawable.ic_ui_sliders),
+            Triple("Wheels", Sheet.WHEELS, DesignR.drawable.ic_ui_wheel),
+            Triple("Stats", Sheet.STATS, DesignR.drawable.ic_ui_stats),
+        ).chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Arsenal.tight)) {
+                pair.forEach { (name, to, icon) ->
+                    InkButton(
+                        name, { if (!spinning) sheet = to }, Modifier.weight(1f),
+                        color = colors.surface, icon = icon,
+                    )
+                }
             }
         }
     }
@@ -241,6 +251,7 @@ fun WheelScreen() {
                 onDelete = { id -> change { all -> all.filterNot { it.id == id } } },
             )
         }
+        Sheet.STATS -> PaperSheet({ sheet = Sheet.NONE }) { StatsSheet(data.wheels) }
         Sheet.NONE -> Unit
     }
 }
@@ -365,6 +376,33 @@ private fun SettingsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit) {
     Setting("Spin length", wheel?.seconds ?: 4, 2..12, { "$it seconds" }) { v -> onEdit { it.copy(seconds = v) } }
     Setting("Speed", wheel?.speed ?: 3, 1..5, { listOf("Lazy", "Easy", "Lively", "Fast", "Wild")[it - 1] }) { v ->
         onEdit { it.copy(speed = v) }
+    }
+}
+
+@Composable
+private fun StatsSheet(wheels: List<Wheel>) {
+    val context = LocalContext.current
+    val ink = Arsenal.colors.ink
+    val type = MaterialTheme.typography
+    val format = DateTimeFormatter.ofPattern(
+        if (DateFormat.is24HourFormat(context)) "d MMM yyyy, HH:mm" else "d MMM yyyy, h:mm a",
+    )
+    fun say(at: Long?) = at?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(format) } ?: "Never"
+    fun count(spins: Int) = if (spins == 1) "1 spin" else "$spins spins"
+
+    Label("Spin stats")
+    Panel(Modifier.fillMaxWidth(), color = Arsenal.colors.yellow) {
+        OnFill(Arsenal.colors.yellow) {
+            Text(count(wheels.sumOf { it.spins }), style = type.displayMedium, color = Arsenal.colors.ink)
+            Label("Last used · ${say(wheels.mapNotNull { it.lastSpun }.maxOrNull())}")
+        }
+    }
+    // The wheel used most recently comes first.
+    wheels.sortedByDescending { it.lastSpun ?: 0L }.forEach {
+        Panel(Modifier.fillMaxWidth()) {
+            Text(it.name, style = type.titleLarge, color = ink)
+            Text("${count(it.spins)} · Last used: ${say(it.lastSpun)}", style = type.bodyMedium, color = ink)
+        }
     }
 }
 
