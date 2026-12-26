@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
 import android.net.Uri
 import android.text.format.DateFormat
 import app.arsenal.ArsenalActivity
@@ -16,7 +17,9 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
-const val DOSES = "doses"
+/** A channel's sound is fixed once it is made, so a new sound needs a new id. */
+const val DOSES = "doses-pills"
+private const val OLD_DOSES = "doses"
 private const val EVENTS = "events"
 private const val STOCK = "stock"
 
@@ -30,12 +33,29 @@ fun createChannels(context: Context) {
     val manager = context.getSystemService(NotificationManager::class.java)
     manager.createNotificationChannels(
         listOf(
-            NotificationChannel(DOSES, "Medicine doses", NotificationManager.IMPORTANCE_HIGH),
+            doseChannel(context),
             NotificationChannel(EVENTS, "Events", NotificationManager.IMPORTANCE_DEFAULT),
             NotificationChannel(STOCK, "Stock and expiry", NotificationManager.IMPORTANCE_DEFAULT),
         ),
     )
+    // Deleting a channel takes its notices down, so wait until none are showing.
+    if (manager.activeNotifications.none { it.notification.channelId == OLD_DOSES }) {
+        manager.deleteNotificationChannel(OLD_DOSES)
+    }
 }
+
+/** Sounds like pills shaken in a bottle. */
+private fun doseChannel(context: Context) =
+    NotificationChannel(DOSES, "Medicine doses", NotificationManager.IMPORTANCE_HIGH).apply {
+        setSound(
+            // By name: the number of a resource can change from one build to the next.
+            Uri.parse("android.resource://${context.packageName}/raw/pill_shake"),
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build(),
+        )
+    }
 
 private fun medicineTag(id: String) = "medicine:$id"
 private val DAMAGED_ID = "damaged".hashCode()
