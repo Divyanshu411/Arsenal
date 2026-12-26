@@ -3,6 +3,8 @@
     android:description="@string/widget_days_hint"
     android:initialLayout="@layout/widget_picture"
     android:previewImage="@drawable/widget_preview_days"
+    android:configure="app.arsenal.widget.PickEventActivity"
+    android:widgetFeatures="reconfigurable"
     android:minWidth="110dp"
     android:minHeight="110dp"
     android:minResizeWidth="110dp"

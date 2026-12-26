@@ -11,6 +11,7 @@ import android.content.Intent
 import android.graphics.Paint
 import android.graphics.RectF
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.view.View
@@ -23,6 +24,7 @@ import app.arsenal.reminders.AppData
 import app.arsenal.reminders.EXTRA_DUE
 import app.arsenal.reminders.EXTRA_MEDICINE
 import app.arsenal.reminders.Event
+import app.arsenal.reminders.Medicine
 import app.arsenal.reminders.TodayState
 import app.arsenal.reminders.doseLine
 import app.arsenal.reminders.upcoming
@@ -46,7 +48,9 @@ abstract class ArsenalWidget : AppWidgetProvider() {
         updateWidgets(context)
 }
 
-class DaysWidget : ArsenalWidget()
+class DaysWidget : ArsenalWidget() {
+    override fun onDeleted(context: Context, ids: IntArray) = ids.forEach { chooseEvent(context, it, null) }
+}
 class EventsWidget : ArsenalWidget()
 class MedicineWidget : ArsenalWidget()
 
@@ -55,7 +59,15 @@ class WidgetRefreshReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = updateWidgets(context)
 }
 
-private typealias Render = (Context, Int, Int, AppData?, LocalDateTime) -> RemoteViews
+private fun chosen(context: Context) = context.getSharedPreferences("widgets", Context.MODE_PRIVATE)
+
+/** The event one countdown widget was set to, or null for the nearest. */
+fun chosenEvent(context: Context, widget: Int): String? = chosen(context).getString("days_$widget", null)
+
+fun chooseEvent(context: Context, widget: Int, event: String?) =
+    chosen(context).edit().putString("days_$widget", event).apply()
+
+private typealias Render = (Context, Int, Int, Int, AppData?, LocalDateTime) -> RemoteViews
 
 /** Draws every Arsenal widget on the home screen again. Costs nothing when there is none. */
 fun updateWidgets(context: Context) {
@@ -76,7 +88,7 @@ fun updateWidgets(context: Context) {
             // Upright, a widget is as wide as the smallest width and as tall as the largest height.
             val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: 180
             val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: 140
-            manager.updateAppWidget(id, render(context, width, height, data, now))
+            manager.updateAppWidget(id, render(context, id, width, height, data, now))
         }
     }
     if (shown && data != null) {
@@ -108,7 +120,6 @@ private fun views(context: Context, painter: Painter, screen: String, descriptio
         setImageViewBitmap(R.id.widget_picture, painter.bitmap)
         setContentDescription(R.id.widget_picture, description)
         setOnClickPendingIntent(R.id.widget_picture, open(context, screen))
-        setViewVisibility(R.id.widget_button, View.GONE)
     }
 
 private const val DAMAGED = "Open Arsenal"
@@ -130,9 +141,9 @@ private fun shortDate(event: Event): String = LocalDate.parse(event.date).format
 private fun Painter.bandFor(days: Long) = if (days == 0L) red else if (days > 0) sky else yellow
 
 /** The nearest event, as one big countdown. */
-private fun days(context: Context, width: Int, height: Int, data: AppData?, now: LocalDateTime): RemoteViews {
+private fun days(context: Context, id: Int, width: Int, height: Int, data: AppData?, now: LocalDateTime): RemoteViews {
     val painter = Painter(context, width, height)
-    val next = data?.let { upcoming(it, now.toLocalDate()).firstOrNull() }
+    val next = data?.let { highlighted(it, now.toLocalDate(), chosenEvent(context, id)) }
     if (next == null) {
         painter.message("Days Matter", if (data == null) DAMAGED else "No events yet", painter.yellow)
         return views(context, painter, "events", "Days Matter")
@@ -144,7 +155,9 @@ private fun days(context: Context, width: Int, height: Int, data: AppData?, now:
     with(painter) {
         val top = frame(bandFor(days), 34f)
         icon(eventIcon(event.icon), panel.left + 7, panel.top + 5, 24f)
-        text(event.title, panel.left + 36, panel.top + 17, 15f, onAccent, panel.width() - 44)
+        text(event.title, panel.left + 36, panel.top + 17, 15f, onAccent, panel.width() - 56)
+        // Says that the title can be tapped, to pick another event.
+        chevron(panel.right - 12, panel.top + 17, onAccent)
         val footer = panel.bottom - 22
         val body = RectF(panel.left, top, panel.right, footer)
         speedLines(body, body.centerX(), body.centerY())
@@ -163,13 +176,24 @@ private fun days(context: Context, width: Int, height: Int, data: AppData?, now:
             monospaced = true, align = Paint.Align.CENTER, fit = true,
         )
     }
-    return views(context, painter, "events", "${event.title}: ${if (days == 0L) "today" else "${abs(days)} $word"}")
+    val description = "${event.title}: ${if (days == 0L) "today" else "${abs(days)} $word"}"
+    return views(context, painter, "events", description).apply {
+        val pick = Intent(context, PickEventActivity::class.java)
+            .setData(Uri.parse("arsenal://pick/$id"))
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        setViewVisibility(R.id.widget_pick, View.VISIBLE)
+        setOnClickPendingIntent(
+            R.id.widget_pick,
+            PendingIntent.getActivity(context, 0, pick, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
+        )
+    }
 }
 
 private const val ROW = 36f
 
 /** As many of the coming events as there is room for. */
-private fun events(context: Context, width: Int, height: Int, data: AppData?, now: LocalDateTime): RemoteViews {
+private fun events(context: Context, @Suppress("UNUSED_PARAMETER") id: Int, width: Int, height: Int, data: AppData?, now: LocalDateTime): RemoteViews {
     val painter = Painter(context, width, height)
     val all = data?.let { upcoming(it, now.toLocalDate()) }.orEmpty()
     if (all.isEmpty()) {
@@ -208,87 +232,129 @@ private fun events(context: Context, width: Int, height: Int, data: AppData?, no
     return views(context, painter, "events", "Events: " + rows.joinToString(", "))
 }
 
-/** The dose that matters now, with a button to take it. */
-private fun medicine(context: Context, width: Int, height: Int, data: AppData?, now: LocalDateTime): RemoteViews {
+private const val DOSE_ROW = 56f
+
+/** Panel edges inside the widget, as laid out in widget_medicine_list.xml. */
+private const val LIST_LEFT = 9
+private const val LIST_TOP = 39
+private const val LIST_RIGHT = 14
+private const val LIST_BOTTOM = 14
+
+/** Every dose still to take, each with its own button. */
+private fun medicine(
+    context: Context, @Suppress("UNUSED_PARAMETER") id: Int, width: Int, height: Int, data: AppData?,
+    now: LocalDateTime,
+): RemoteViews {
     val painter = Painter(context, width, height)
-    val card = data?.let { medicineCard(it, now) }
-    val dose = card?.dose
-    val medicine = dose?.let { d -> data.medicines.firstOrNull { it.id == d.medicineId } }
-    if (card == null || card.total == 0) {
-        painter.message("Medicine", if (card == null) DAMAGED else "Nothing today", painter.yellow)
-        return views(context, painter, "medicine", "Medicine")
+    val list = data?.let { medicineList(it, now) }
+    val rows = list?.toTake.orEmpty().mapNotNull { item ->
+        data?.medicines?.firstOrNull { it.id == item.dose.medicineId }?.let { item to it }
     }
-    val time = card.ringsAt?.toLocalTime()?.format(
-        DateTimeFormatter.ofPattern(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a", Locale.ENGLISH),
-    ).orEmpty()
-    val takeable = medicine != null && (card.state == TodayState.DUE || card.state == TodayState.MISSED)
-    val allTaken = card.taken == card.total
-    val title = when (card.state) {
-        TodayState.DUE -> "Take now"
-        TodayState.MISSED -> "Missed"
-        TodayState.UPCOMING -> "Next dose"
-        else -> if (allTaken) "All done" else "Done for today"
-    }
-    with(painter) {
-        val band = when {
-            takeable -> red
-            medicine != null -> sky
-            allTaken -> leaf
-            else -> yellow
+    val allTaken = list != null && list.total > 0 && list.taken == list.total
+    if (rows.isEmpty()) {
+        val body = when {
+            list == null -> DAMAGED
+            list.total == 0 -> "Nothing today"
+            allTaken -> "All taken"
+            else -> "Done for today"
         }
-        val top = frame(band, 30f)
-        text(title, panel.left + 10, panel.top + 15, 16f, onAccent)
-        text(time, panel.right - 10, panel.top + 15, 13f, onAccent, monospaced = true, align = Paint.Align.RIGHT)
+        painter.message("Medicine", body, if (allTaken) painter.leaf else painter.yellow)
+    } else {
+        with(painter) {
+            val due = rows.any { it.first.state != TodayState.UPCOMING }
+            frame(if (due) red else sky, 30f)
+            text("Medicine", panel.left + 10, panel.top + 15, 16f, onAccent)
+            text(
+                "${list!!.taken} of ${list.total} taken", panel.right - 10, panel.top + 15, 11f, onAccent,
+                monospaced = true, align = Paint.Align.RIGHT,
+            )
+        }
+    }
 
-        // The button sits bottom right; its touch area in the layout matches.
-        val button = RectF(panel.right - 96, panel.bottom - 48, panel.right - 8, panel.bottom - 8)
-        // The name grows with the room there is, and sits in the middle of it.
-        val room = panel.bottom - top - 24
-        val scale = (room / 80).coerceIn(1f, 1.5f)
-        val middle = top + maxOf(28 * scale, room / 2)
-        val right = if (takeable && middle + 20 * scale > button.top) button.left - 8 else panel.right - 8
-        val name = medicine?.name ?: "${card.taken} of ${card.total}"
-        val detail = medicine?.let(::doseLine) ?: "doses taken today"
-        val left = panel.left + 14 + 40 * scale
-        if (medicine == null) speedLines(RectF(panel.left, top, panel.right, panel.bottom), panel.centerX(), middle)
-        icon(
-            medicine?.let { formIcon(it.form) } ?: R.drawable.ic_art_pill,
-            panel.left + 8, middle - 20 * scale, 40 * scale,
+    val views = RemoteViews(context.packageName, R.layout.widget_medicine_list).apply {
+        setImageViewBitmap(R.id.widget_picture, painter.bitmap)
+        setContentDescription(R.id.widget_picture, "Medicine")
+        setOnClickPendingIntent(R.id.widget_picture, open(context, "medicine"))
+    }
+    val rowWidth = width - LIST_LEFT - LIST_RIGHT
+    val drawn = rows.map { (item, medicine) -> doseRow(context, rowWidth, item, medicine, now) }
+    fun taken(item: ToTake) = Intent()
+        .putExtra(EXTRA_MEDICINE, item.dose.medicineId)
+        .putExtra(EXTRA_DUE, item.dose.due.toString())
+
+    // The button is the only thing on a row that does anything.
+    fun receiver(data: Uri) = Intent(context, ActionReceiver::class.java).setAction(ACTION_TAKEN).setData(data)
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        // A scrolling list. Each row fills its own dose into the one intent, which must be mutable.
+        views.setViewVisibility(R.id.widget_rows, View.GONE)
+        views.setViewVisibility(R.id.widget_list, if (rows.isEmpty()) View.GONE else View.VISIBLE)
+        views.setPendingIntentTemplate(
+            R.id.widget_list,
+            PendingIntent.getBroadcast(
+                context, 0, receiver(Uri.parse("arsenal://widget/dose")),
+                PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            ),
         )
-        text(name, left, middle - 10 * scale, 20 * scale, max = right - left)
-        text(detail, left, middle + 11 * scale, 11 * scale, muted, right - left, monospaced = true)
-
-        // How much of the day is taken: one block a dose.
-        val barLeft = panel.left + 10
-        val barRight = if (takeable) button.left - 12 else panel.right - 12
-        val blocks = min(card.total, 10)
-        val filled = card.taken * blocks / card.total
-        val step = (barRight - barLeft) / blocks
-        for (i in 0 until blocks) {
-            val block = RectF(barLeft + i * step, panel.bottom - 17, barLeft + (i + 1) * step - 3, panel.bottom - 9)
-            box(block, if (i < filled) leaf else surface, border = 1.5f)
+        val items = RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(1)
+        rows.zip(drawn).forEach { (row, view) ->
+            val item = row.first
+            view.setOnClickFillInIntent(R.id.widget_button, taken(item))
+            items.addItem("${item.dose.medicineId}/${item.dose.due}".hashCode().toLong(), view)
         }
-        if (takeable) {
-            box(button, leaf, offset = 3f)
-            text("✓ Take", button.centerX(), button.centerY(), 17f, onAccent, align = Paint.Align.CENTER)
-        }
-    }
-    val described = listOf(title, medicine?.name.orEmpty(), time, "${card.taken} of ${card.total} taken")
-        .filter { it.isNotBlank() }.joinToString(", ")
-    return views(context, painter, "medicine", described).apply {
-        if (takeable) {
-            val intent = Intent(context, ActionReceiver::class.java)
-                .setAction(ACTION_TAKEN)
-                .setData(Uri.parse("arsenal://dose/${Uri.encode(dose.medicineId)}/${dose.due}"))
-                .putExtra(EXTRA_MEDICINE, dose.medicineId)
-                .putExtra(EXTRA_DUE, dose.due.toString())
-            setViewVisibility(R.id.widget_button, View.VISIBLE)
-            setOnClickPendingIntent(
+        views.setRemoteAdapter(R.id.widget_list, items.build())
+    } else {
+        // No list without a service before Android 12: as many rows as fit.
+        views.setViewVisibility(R.id.widget_list, View.GONE)
+        views.removeAllViews(R.id.widget_rows)
+        val fit = ((height - LIST_TOP - LIST_BOTTOM) / DOSE_ROW).toInt().coerceAtLeast(1)
+        rows.zip(drawn).take(fit).forEach { (row, view) ->
+            val item = row.first
+            val intent = receiver(Uri.parse("arsenal://dose/${Uri.encode(item.dose.medicineId)}/${item.dose.due}"))
+                .putExtras(taken(item))
+            view.setOnClickPendingIntent(
                 R.id.widget_button,
                 PendingIntent.getBroadcast(
                     context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 ),
             )
+            views.addView(R.id.widget_rows, view)
         }
+    }
+    return views
+}
+
+private fun doseRow(context: Context, width: Int, item: ToTake, medicine: Medicine, now: LocalDateTime): RemoteViews {
+    // Drawn less sharply than the frame, so that a long list stays within what a widget may send.
+    val painter = Painter(context, width, DOSE_ROW.toInt(), maxDensity = 2.5f)
+    val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
+    val time = item.ringsAt.toLocalTime().format(DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH))
+    val waiting = item.state == TodayState.UPCOMING
+    val note = when {
+        item.state == TodayState.MISSED -> "Missed $time"
+        item.state == TodayState.DUE -> "Now $time"
+        item.ringsAt.toLocalDate() != now.toLocalDate() -> "Tomorrow $time"
+        else -> time
+    }
+    with(painter) {
+        val button = RectF(width - 86f, 11f, width - 8f, 43f)
+        val room = button.left - 46
+        icon(formIcon(medicine.form), 6f, 12f, 32f)
+        text(medicine.name, 44f, 19f, 15f, max = room)
+        text(
+            "$note · ${doseLine(medicine)}", 44f, 38f, 10f, if (waiting) muted else red, room,
+            monospaced = true,
+        )
+        box(button, if (waiting) surface else leaf, offset = 3f)
+        text(
+            "✓ Taken", button.centerX(), button.centerY(), 14f, if (waiting) ink else onAccent,
+            button.width() - 8, align = Paint.Align.CENTER, fit = true,
+        )
+        line(0f, DOSE_ROW - 0.75f, width.toFloat(), DOSE_ROW - 0.75f, width = 1.5f)
+    }
+    return RemoteViews(context.packageName, R.layout.widget_dose_row).apply {
+        setImageViewBitmap(R.id.widget_picture, painter.bitmap)
+        setContentDescription(R.id.widget_picture, "${medicine.name}, $note, ${doseLine(medicine)}")
+        setContentDescription(R.id.widget_button, "${context.getString(R.string.widget_take)}: ${medicine.name}")
     }
 }

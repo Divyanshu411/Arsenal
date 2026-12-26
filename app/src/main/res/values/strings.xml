@@ -1,12 +1,13 @@
 <resources>
     <string name="app_name">Arsenal</string>
     <string name="widget_days">Days Matter</string>
-    <string name="widget_days_hint">The nearest event, counting down</string>
+    <string name="widget_days_hint">One event of your choice, counting down</string>
     <string name="widget_events">Events</string>
     <string name="widget_events_hint">What is coming up</string>
     <string name="widget_medicine">Medicine</string>
-    <string name="widget_medicine_hint">The next dose, with a button to take it</string>
-    <string name="widget_take">Take the dose</string>
+    <string name="widget_medicine_hint">Every dose still to take, each with a Taken button</string>
+    <string name="widget_take">Taken</string>
+    <string name="widget_pick">Choose the event</string>
     <string name="north">N</string>
     <string name="northeast">NE</string>
     <string name="northwest">NW</string>

@@ -4,11 +4,11 @@
     android:initialLayout="@layout/widget_picture"
     android:previewImage="@drawable/widget_preview_medicine"
     android:minWidth="250dp"
-    android:minHeight="110dp"
+    android:minHeight="180dp"
     android:minResizeWidth="220dp"
     android:minResizeHeight="110dp"
     android:resizeMode="horizontal|vertical"
     android:targetCellWidth="4"
-    android:targetCellHeight="2"
+    android:targetCellHeight="3"
     android:updatePeriodMillis="21600000"
     android:widgetCategory="home_screen" />
