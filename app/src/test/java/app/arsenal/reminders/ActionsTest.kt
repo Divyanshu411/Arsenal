@@ -132,16 +132,17 @@ class ScheduleChangeTest {
 class UpcomingEventsTest {
     private val today = LocalDate.parse("2026-05-10")
 
-    @Test fun nearestFirstAndPassedLast() {
+    @Test fun nearestFirstThenPassedCountingUp() {
         val data = AppData(
             events = listOf(
-                Event("1", "old", "2026-01-01"),
+                Event("1", "older", "2026-01-01"),
                 Event("2", "birthday", "2000-05-20", yearly = true),
                 Event("3", "now", "2026-05-10"),
+                Event("4", "yesterday", "2026-05-09"),
             ),
         )
         assertEquals(
-            listOf("now" to 0L, "birthday" to 10L, "old" to null),
+            listOf("now" to 0L, "birthday" to 10L, "yesterday" to -1L, "older" to -129L),
             upcoming(data, today).map { it.first.title to it.second },
         )
     }

@@ -18,6 +18,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import app.arsenal.Screen
 import app.arsenal.reminders.Event
 import app.arsenal.reminders.edit
@@ -36,25 +50,19 @@ import app.arsenal.ui.InkDialog
 import app.arsenal.ui.Label
 import app.arsenal.ui.Page
 import app.arsenal.ui.Panel
-import app.arsenal.ui.Stamp
+import app.arsenal.ui.OnFill
 import app.arsenal.ui.TimeDialog
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.UUID
-
-fun daysLeftText(days: Long?): String = when (days) {
-    null -> "Passed"
-    0L -> "Today"
-    1L -> "1 day left"
-    else -> "$days days left"
-}
+import kotlin.math.abs
 
 @Composable
 fun EventsScreen(onOpen: (Screen) -> Unit) {
     val data by LocalContext.current.store.data.collectAsState()
     val now = rememberNow()
 
-    Page("Events") {
+    Page("Days Matter") {
         NotificationGate()
         InkButton(
             "Add event", { onOpen(Screen.EventEditor(null)) },
@@ -65,16 +73,71 @@ fun EventsScreen(onOpen: (Screen) -> Unit) {
                 Text("No events yet.", style = MaterialTheme.typography.bodyLarge)
             }
         }
-        upcoming(data, now.toLocalDate()).forEach { (event, days) ->
-            Panel(Modifier.fillMaxWidth(), onClick = { onOpen(Screen.EventEditor(event.id)) }) {
-                ArtIcon(eventIcon(event.icon))
-                Label(
-                    LocalDate.parse(event.date).format(DateTimeFormatter.ofPattern("d MMM yyyy")) +
-                        if (event.yearly) " · yearly" else "",
-                )
-                Text(event.title, style = MaterialTheme.typography.titleLarge)
-                Stamp(daysLeftText(days), if (days == 0L) Arsenal.colors.red else Arsenal.colors.sky)
+        upcoming(data, now.toLocalDate()).chunked(2).forEach { pair ->
+            Row(
+                Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(Arsenal.gap),
+            ) {
+                pair.forEach { (event, days) ->
+                    EventCard(event, days, Modifier.weight(1f).fillMaxHeight()) {
+                        onOpen(Screen.EventEditor(event.id))
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
+        }
+    }
+}
+
+/** What it is on a coloured band, the days to it or since it in the middle, the date underneath. */
+@Composable
+fun EventCard(event: Event, days: Long, modifier: Modifier, onClick: () -> Unit) {
+    val colors = Arsenal.colors
+    val band = when {
+        days == 0L -> colors.red
+        days > 0 -> colors.sky
+        else -> colors.yellow
+    }
+    val suffix = when {
+        days == 0L -> "Today"
+        days > 0 -> "Left"
+        else -> "Already"
+    }
+    Panel(modifier, onClick = onClick, padding = 0.dp) {
+        // One child, so that the bands touch.
+        Column(Modifier.fillMaxHeight()) {
+            Box(
+                Modifier.fillMaxWidth().background(band).padding(8.dp).heightIn(min = 40.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                OnFill(band) {
+                    Text(
+                        "${event.title} $suffix",
+                        style = MaterialTheme.typography.titleSmall,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            HorizontalDivider(thickness = Arsenal.thinBorder, color = colors.line)
+            Column(
+                Modifier.fillMaxWidth().weight(1f).padding(vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                ArtIcon(eventIcon(event.icon), 32.dp)
+                Text("${abs(days)}", style = MaterialTheme.typography.displayLarge, maxLines = 1)
+            }
+            HorizontalDivider(thickness = Arsenal.thinBorder, color = colors.line)
+            Label(
+                LocalDate.parse(event.date).let {
+                    // A yearly one comes round each year, so its first year and weekday say little.
+                    if (event.yearly) it.format(DateTimeFormatter.ofPattern("d MMM")) + " · yearly"
+                    else it.format(DateTimeFormatter.ofPattern("d MMM yyyy, EEE"))
+                },
+                Modifier.align(Alignment.CenterHorizontally).padding(8.dp),
+            )
         }
     }
 }
