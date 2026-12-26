@@ -305,7 +305,7 @@ fun Field(
     )
 }
 
-/** A choice that can be on or off; on is filled yellow and marked, so colour is not the only sign. */
+/** A choice that can be on or off; on is filled yellow and outlined heavier. */
 @Composable
 fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     val colors = Arsenal.colors
@@ -321,7 +321,7 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text((if (selected) "✓ " else "") + text, style = MaterialTheme.typography.labelMedium, color = ink)
+        Text(text, style = MaterialTheme.typography.labelMedium, color = ink)
     }
 }
 
@@ -422,6 +422,6 @@ fun IconChoice(@DrawableRes res: Int, label: String, selected: Boolean, onClick:
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ArtIcon(res, 40.dp)
-        Text((if (selected) "✓ " else "") + label, style = MaterialTheme.typography.labelSmall, color = ink)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = ink)
     }
 }

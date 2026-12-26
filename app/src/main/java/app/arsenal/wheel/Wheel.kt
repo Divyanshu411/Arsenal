@@ -3,6 +3,7 @@ package app.arsenal.wheel
 import kotlinx.serialization.Serializable
 import java.security.SecureRandom
 import java.util.Random
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 const val MIN_OPTIONS = 2
@@ -66,6 +67,17 @@ fun Wheel.slices(): List<Int> =
 
 /** Whole turns before stopping. */
 fun Wheel.turns(): Int = (seconds * speed * 0.45f).roundToInt().coerceAtLeast(2)
+
+/** Added to the set spin length, for the wheel to crawl to its stop. */
+private const val CRAWL_SECONDS = 3
+
+fun Wheel.spinMillis(): Int = (seconds + CRAWL_SECONDS) * 1000
+
+/**
+ * How much of a spin is behind at [time], both 0 to 1: fast off the flick, then slower and slower
+ * until it barely moves, as against friction.
+ */
+fun spinProgress(time: Float): Float = 1f - (1f - time).pow(2.5f)
 
 private val secure = SecureRandom()
 
