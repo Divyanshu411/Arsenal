@@ -29,6 +29,23 @@ class WheelTest {
         assertEquals(2_000L, twice.lastSpun)
     }
 
+    @Test fun aSpinRunsFromStartToStopAlwaysSlowing() {
+        val steps = (0..100).map { spinProgress(it / 100f) }
+        assertEquals(0f, steps.first(), 0f)
+        assertEquals(1f, steps.last(), 0f)
+        val moves = steps.zipWithNext { a, b -> b - a }
+        assertTrue(moves.all { it >= 0f })
+        assertTrue(moves.zipWithNext().all { (a, b) -> b <= a + 1e-6f })
+    }
+
+    @Test fun aSpinCrawlsToItsStop() {
+        val wheel = Wheel("w", "Lunch", listOf("Ramen", "Tacos"))
+        val distance = wheel.turns() * 360f
+        fun left(millis: Int) = distance * (1f - spinProgress(1f - millis.toFloat() / wheel.spinMillis()))
+        assertTrue(left(3000) in 90f..360f)
+        assertTrue(left(1000) > 10f)
+    }
+
     @Test fun wheelsSurviveASaveAndLoad() {
         val data = AppData(wheels = listOf(Wheel("w", "Lunch", listOf("Ramen", "Tacos"))))
         assertEquals(data, decode(encode(data)))

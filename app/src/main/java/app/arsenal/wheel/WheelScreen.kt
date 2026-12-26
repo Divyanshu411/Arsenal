@@ -7,7 +7,7 @@ import androidx.compose.material3.Icon
 import uk.akane.omni.R
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -140,7 +140,7 @@ fun WheelScreen() {
         val index = pickIndex(slices.size)
         val target = targetRotation(rotation.value, index, slices.size, wheel.turns(), Random.nextFloat() * 0.9f - 0.45f)
         scope.launch {
-            rotation.animateTo(target, tween(wheel.seconds * 1000, easing = CubicBezierEasing(0.15f, 0.55f, 0.15f, 1f)))
+            rotation.animateTo(target, tween(wheel.spinMillis(), easing = Easing { spinProgress(it) }))
             resting = target.mod(360f)
             rotation.snapTo(resting)
             winner = slices[index]
@@ -373,7 +373,7 @@ private fun SettingsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit) {
     }
     val size = wheel?.textSize ?: 3
     Setting("Text size", size, 1..7, { "${(wheelTextScale(it) * 100).roundToInt()}%" }) { v -> onEdit { it.copy(textSize = v) } }
-    Setting("Spin length", wheel?.seconds ?: 4, 2..12, { "$it seconds" }) { v -> onEdit { it.copy(seconds = v) } }
+    Setting("Spin length", wheel?.seconds ?: 4, 2..12, { "$it seconds, then a slow finish" }) { v -> onEdit { it.copy(seconds = v) } }
     Setting("Speed", wheel?.speed ?: 3, 1..5, { listOf("Lazy", "Easy", "Lively", "Fast", "Wild")[it - 1] }) { v ->
         onEdit { it.copy(speed = v) }
     }
