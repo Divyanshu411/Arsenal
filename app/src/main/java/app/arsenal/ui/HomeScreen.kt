@@ -1,6 +1,20 @@
 package app.arsenal.ui
 
 import app.arsenal.design.R as DesignR
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
@@ -11,11 +25,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -52,14 +67,13 @@ import app.arsenal.reminders.nextDose
 import app.arsenal.reminders.today
 import app.arsenal.reminders.upcoming
 import app.arsenal.reminders.ui.ImportButton
-import app.arsenal.reminders.ui.daysLeftText
+import app.arsenal.reminders.ui.EventCard
 import app.arsenal.reminders.ui.rememberNow
 import app.arsenal.reminders.ui.timeText
 import app.arsenal.store
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import uk.akane.omni.R
 
 /**
@@ -100,7 +114,7 @@ fun HomeScreen(onOpen: (Screen) -> Unit, onTool: (Int) -> Unit) {
 
     val prefs = remember { context.getSharedPreferences("home", Context.MODE_PRIVATE) }
     var order by remember {
-        val all = listOf("medicine", "events") + tools.map { it.id }
+        val all = listOf("medicine") + tools.map { it.id }
         mutableStateOf(arranged(prefs.getString("order", null)?.split(',').orEmpty(), all))
     }
     val grid = rememberLazyGridState()
@@ -109,7 +123,7 @@ fun HomeScreen(onOpen: (Screen) -> Unit, onTool: (Int) -> Unit) {
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     }
     // A damaged file is never written over, so anything added now would be lost.
-    val shown = order.filterNot { context.store.damaged && (it == "medicine" || it == "events") }
+    val shown = order.filterNot { context.store.damaged && it == "medicine" }
 
     Box(Modifier.fillMaxSize().paper().safeDrawingPadding()) {
         LazyVerticalGrid(
@@ -140,10 +154,9 @@ fun HomeScreen(onOpen: (Screen) -> Unit, onTool: (Int) -> Unit) {
                         }
                     }
 
-                    Panel(Modifier.fillMaxWidth(), color = colors.yellow) {
-                        Label(now.format(DateTimeFormatter.ofPattern("EEEE · d MMMM")))
-                        Spacer(Modifier.height(10.dp))
-                        Text("Make today\ncount.", style = type.headlineLarge)
+                    // A damaged file holds no events, and none could be saved.
+                    if (!context.store.damaged) {
+                        DaysMatterTile(data, now) { onOpen(Screen.Events) }
                     }
                 }
             }
@@ -164,7 +177,6 @@ fun HomeScreen(onOpen: (Screen) -> Unit, onTool: (Int) -> Unit) {
                     )
                     when (id) {
                         "medicine" -> MedicineTile(data, now, tile, hold) { onOpen(Screen.Medicine) }
-                        "events" -> EventsTile(data, now, tile, hold) { onOpen(Screen.Events) }
                         else -> tools.first { it.id == id }.let { tool ->
                             Panel(
                                 tile,
@@ -242,29 +254,64 @@ private fun MedicineTile(
     }
 }
 
+private const val SLIDE_AFTER_MS = 4000L
+
+/**
+ * The events one at a time, in the order of their page, moving on by itself or by a swipe;
+ * tapping one opens them all.
+ */
 @Composable
-private fun EventsTile(
-    data: AppData,
-    now: LocalDateTime,
-    modifier: Modifier,
-    hold: Modifier,
-    onClick: () -> Unit,
-) {
+private fun DaysMatterTile(data: AppData, now: LocalDateTime, onClick: () -> Unit) {
+    val today = now.toLocalDate()
+    val events = remember(data, today) { upcoming(data, today) }
+    Column(verticalArrangement = Arrangement.spacedBy(Arsenal.tight)) {
+        Label("Days Matter")
+        if (events.isEmpty()) {
+            Panel(Modifier.fillMaxWidth(), color = Arsenal.colors.yellow, onClick = onClick) {
+                ArtIcon(R.drawable.ic_art_events, 64.dp)
+                Text("No events yet", style = MaterialTheme.typography.titleLarge)
+            }
+            return@Column
+        }
+        // More pages than anyone will swipe, so that the last event runs on into the first.
+        val pager = rememberPagerState { if (events.size > 1) Int.MAX_VALUE else 1 }
+        val dragged by pager.interactionSource.collectIsDraggedAsState()
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        // Waits afresh after every slide, holds while a finger is on it and sleeps with the app
+        // out of sight. Scrolled off the screen, the tile is gone and so is the wait.
+        LaunchedEffect(pager.settledPage, dragged, events.size) {
+            if (dragged || events.size < 2) return@LaunchedEffect
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                delay(SLIDE_AFTER_MS)
+                pager.animateScrollToPage(pager.settledPage + 1)
+            }
+        }
+        HorizontalPager(pager, pageSpacing = Arsenal.gap, verticalAlignment = Alignment.Top) { page ->
+            val (event, days) = events[page % events.size]
+            // The card shares out a set height, which a scrolling grid does not give by itself.
+            EventCard(event, days, Modifier.fillMaxWidth().height(IntrinsicSize.Max), onClick)
+        }
+        if (events.size > 1) Dots(events.size, pager.currentPage % events.size)
+    }
+}
+
+/** One for each page, the current one filled; they wrap when there are many. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Dots(count: Int, current: Int) {
     val colors = Arsenal.colors
-    val type = MaterialTheme.typography
-    val event = upcoming(data, now.toLocalDate()).firstOrNull { it.second != null }
-    Panel(
-        modifier,
-        color = colors.sky,
-        onClick = onClick,
-        inner = hold.fillMaxWidth().heightIn(min = TILE_HEIGHT),
+    FlowRow(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        ArtIcon(event?.let { eventIcon(it.first.icon) } ?: R.drawable.ic_art_events, 64.dp)
-        Spacer(Modifier.weight(1f))
-        Label(event?.let { daysLeftText(it.second) } ?: "Events")
-        Text(
-            event?.first?.title ?: "Nothing soon",
-            style = type.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
+        repeat(count) { i ->
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .background(if (i == current) colors.ink else colors.surface, CircleShape)
+                    .border(Arsenal.thinBorder, colors.line, CircleShape),
+            )
+        }
     }
 }

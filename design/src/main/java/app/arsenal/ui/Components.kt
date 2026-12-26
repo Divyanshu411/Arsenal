@@ -130,6 +130,7 @@ fun Panel(
     onClick: (() -> Unit)? = null,
     /** For modifiers that must see touches before the click does. */
     inner: Modifier = Modifier,
+    padding: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = Arsenal.colors
@@ -142,7 +143,7 @@ fun Panel(
             .clip(Arsenal.shape)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .then(inner)
-            .padding(16.dp),
+            .padding(padding),
         verticalArrangement = Arrangement.spacedBy(Arsenal.tight),
     ) { OnFill(color) { content() } }
 }

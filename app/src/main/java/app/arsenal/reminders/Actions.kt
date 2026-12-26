@@ -6,6 +6,7 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlin.math.abs
 
 const val HISTORY_DAYS = 30L
 /** How long what was taken is remembered, for the calendar. */
@@ -208,11 +209,14 @@ fun changedSchedule(
     return Schedule(sorted, since, repeat, end, anchor)
 }
 
-/** Events with the days left until each, nearest first; null means it has passed and goes last. */
-fun upcoming(data: AppData, today: LocalDate): List<Pair<Event, Long?>> =
+/**
+ * Events with the days until each, or below zero for the days since a one-off has passed. What is
+ * still to come goes first, nearest first; then the passed, latest first.
+ */
+fun upcoming(data: AppData, today: LocalDate): List<Pair<Event, Long>> =
     data.events
-        .map { e -> e to nextOccurrence(e, today)?.let { ChronoUnit.DAYS.between(today, it) } }
-        .sortedWith(compareBy(nullsLast<Long>()) { it.second })
+        .map { e -> e to ChronoUnit.DAYS.between(today, nextOccurrence(e, today) ?: LocalDate.parse(e.date)) }
+        .sortedWith(compareBy<Pair<Event, Long>> { it.second < 0 }.thenBy { abs(it.second) })
 
 /** How a notice for something on [on] reads on [today], which may be later than planned. */
 fun eventNoticeText(on: LocalDate, today: LocalDate): String {
