@@ -1,6 +1,5 @@
 package app.arsenal.update
 
-import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -10,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
+import android.widget.Toast
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -27,6 +27,7 @@ import java.net.URL
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import app.arsenal.ArsenalActivity
 import uk.akane.omni.BuildConfig
 import uk.akane.omni.R
 
@@ -34,7 +35,9 @@ private const val CHANNEL = "updates"
 private const val NOTIFICATION = 0x0DA7E
 private const val NOW = "now"
 private const val ACTION_STATUS = "app.arsenal.update.STATUS"
-private const val ACTION_INSTALL = "app.arsenal.update.INSTALL"
+
+/** Set on the intent of the "update" notification: tapping it starts the update. */
+const val EXTRA_UPDATE = "update"
 
 private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
@@ -52,8 +55,9 @@ suspend fun findUpdate(): Release? = withContext(Dispatchers.IO) {
     newerRelease(open(BuildConfig.UPDATE_URL).use { it.reader().readText() }, BuildConfig.VERSION_CODE)
 }
 
-/** Downloads and installs the latest release, closing the app. */
+/** Downloads the latest release and hands it to Android, which asks before installing it. */
 fun updateNow(context: Context) {
+    Toast.makeText(context, "Downloading the update…", Toast.LENGTH_LONG).show()
     WorkManager.getInstance(context).enqueueUniqueWork(
         "update-now",
         ExistingWorkPolicy.KEEP,
@@ -75,18 +79,12 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         try {
             val release = findUpdate() ?: return@withContext Result.success()
-            // Installing closes the app, so while it is in use (or a torrent or the torch runs) only offer.
-            if (!inputData.getBoolean(NOW, false) && inUse()) offer(applicationContext) else install(release)
+            // Nothing is installed unasked: a check in the background only says there is an update.
+            if (inputData.getBoolean(NOW, false)) install(release) else offer(applicationContext)
             Result.success()
         } catch (e: IOException) {
             Result.retry()
         }
-    }
-
-    private fun inUse(): Boolean {
-        val state = ActivityManager.RunningAppProcessInfo()
-        ActivityManager.getMyMemoryState(state)
-        return state.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
     }
 
     private fun install(release: Release) {
@@ -95,7 +93,8 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(applicationContext.packageName)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            // Without this Android may install in silence, and the app just closes.
+            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
         }
         val id = installer.createSession(params)
         installer.openSession(id).use { session ->
@@ -118,31 +117,28 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
 
 class UpdateReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        when (intent.action) {
-            ACTION_INSTALL -> updateNow(context)
-
-            ACTION_STATUS -> {
-                if (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, 0) != PackageInstaller.STATUS_PENDING_USER_ACTION) return
-                @Suppress("DEPRECATION")
-                val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
-                // Allowed while the app is on screen; otherwise the notification is the way in.
-                runCatching { context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                notify(
-                    context,
-                    "Tap to finish installing the update",
-                    PendingIntent.getActivity(context, 0, confirm, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
-                )
-            }
-        }
+        if (intent.action != ACTION_STATUS) return
+        if (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, 0) != PackageInstaller.STATUS_PENDING_USER_ACTION) return
+        @Suppress("DEPRECATION")
+        val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
+        // Allowed while the app is on screen; otherwise the notification is the way in.
+        runCatching { context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        notify(
+            context,
+            "Tap to finish installing the update",
+            PendingIntent.getActivity(context, 0, confirm, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
+        )
     }
 }
 
 private fun offer(context: Context) {
-    val install = Intent(context, UpdateReceiver::class.java).setAction(ACTION_INSTALL)
+    val open = Intent(context, ArsenalActivity::class.java)
+        .putExtra(EXTRA_UPDATE, true)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     notify(
         context,
-        "Tap to update. Arsenal will close.",
-        PendingIntent.getBroadcast(context, 0, install, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
+        "Tap to update",
+        PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
     )
 }
 

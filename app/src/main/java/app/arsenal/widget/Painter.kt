@@ -22,6 +22,12 @@ private const val SHADOW = 4f
 private const val BORDER = 2.5f
 
 /**
+ * Launchers cut widgets to rounded corners, some far rounder than others. With the panel this round
+ * and [INSET] in, a launcher corner of up to 40dp stays clear of the border.
+ */
+private const val CORNER = 16f
+
+/**
  * Draws one widget in the app's look: a bordered panel with a hard shadow. Drawn as a picture
  * because a widget's own views take neither Arsenal's fonts nor its own light or dark choice.
  * Everything is in dp.
@@ -56,16 +62,16 @@ class Painter(context: Context, private val width: Int, private val height: Int)
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
-    fun box(r: RectF, color: Int, offset: Float = 0f, border: Float = BORDER) {
+    fun box(r: RectF, color: Int, offset: Float = 0f, border: Float = BORDER, corner: Float = 4f) {
         if (offset > 0) {
             fill.color = shadow
-            canvas.drawRoundRect(r.left + offset, r.top + offset, r.right + offset, r.bottom + offset, 4f, 4f, fill)
+            canvas.drawRoundRect(r.left + offset, r.top + offset, r.right + offset, r.bottom + offset, corner, corner, fill)
         }
         fill.color = color
-        canvas.drawRoundRect(r, 4f, 4f, fill)
+        canvas.drawRoundRect(r, corner, corner, fill)
         stroke.color = ink
         stroke.strokeWidth = border
-        canvas.drawRoundRect(r, 4f, 4f, stroke)
+        canvas.drawRoundRect(r, corner, corner, stroke)
     }
 
     fun line(x1: Float, y1: Float, x2: Float, y2: Float, width: Float = BORDER, color: Int = ink) {
@@ -76,7 +82,7 @@ class Painter(context: Context, private val width: Int, private val height: Int)
 
     /** The panel with a coloured title band across its top; returns where the body starts. */
     fun frame(band: Int, bandHeight: Float): Float {
-        box(panel, surface, offset = SHADOW)
+        box(panel, surface, offset = SHADOW, corner = CORNER)
         val bottom = panel.top + bandHeight
         clipped(RectF(panel.left, panel.top, panel.right, bottom)) {
             fill.color = band
@@ -86,7 +92,7 @@ class Painter(context: Context, private val width: Int, private val height: Int)
         line(panel.left, bottom, panel.right, bottom)
         stroke.color = ink
         stroke.strokeWidth = BORDER
-        canvas.drawRoundRect(panel, 4f, 4f, stroke)
+        canvas.drawRoundRect(panel, CORNER, CORNER, stroke)
         return bottom
     }
 
@@ -131,9 +137,11 @@ class Painter(context: Context, private val width: Int, private val height: Int)
         fill.alpha = 255
     }
 
+    /** Draws within [r], and within the panel's rounded corners. */
     private fun clipped(r: RectF, draw: () -> Unit) {
         canvas.save()
-        canvas.clipPath(Path().apply { addRoundRect(r, 4f, 4f, Path.Direction.CW) })
+        canvas.clipPath(Path().apply { addRoundRect(panel, CORNER, CORNER, Path.Direction.CW) })
+        canvas.clipRect(r)
         draw()
         canvas.restore()
     }
