@@ -90,6 +90,7 @@ fun WheelScreen() {
     val type = MaterialTheme.typography
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
+    val tickSound = rememberTickSound()
 
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val wheel = data.wheels.firstOrNull { it.id == chosen } ?: data.wheels.firstOrNull()
@@ -122,7 +123,10 @@ fun WheelScreen() {
         derivedStateOf { if (slices.size >= MIN_OPTIONS) indexAt(rotation.value, slices.size) else -1 }
     }
     LaunchedEffect(tick) {
-        if (spinning) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        if (spinning) {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            tickSound.play()
+        }
     }
 
     fun spin() {
