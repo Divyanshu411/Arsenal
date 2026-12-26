@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A widget drawn as one picture, with a clear touch area over the button drawn in it. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_picture"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY" />
+
+    <!-- Where the painter draws the button: 8dp inside the panel, which is 7dp and its shadow in. -->
+    <FrameLayout
+        android:id="@+id/widget_button"
+        android:layout_width="88dp"
+        android:layout_height="40dp"
+        android:layout_gravity="bottom|right"
+        android:layout_marginRight="19dp"
+        android:layout_marginBottom="19dp"
+        android:contentDescription="@string/widget_take"
+        android:visibility="gone" />
+</FrameLayout>
