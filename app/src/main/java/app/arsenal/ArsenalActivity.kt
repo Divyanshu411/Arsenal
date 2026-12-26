@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity
 import app.arsenal.design.R as DesignR
 import uk.akane.omni.BuildConfig
 import kotlinx.coroutines.launch
+import app.arsenal.update.EXTRA_UPDATE
 import app.arsenal.update.updateNow
 import app.arsenal.update.findUpdate
 import app.arsenal.update.Release
@@ -100,13 +101,17 @@ class ArsenalActivity : AppCompatActivity() {
         }
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         // Not after a rotation or a restart of the process: the screens are restored as they were.
-        if (savedInstanceState == null) asked = intent.getStringExtra(EXTRA_SCREEN)
+        if (savedInstanceState == null) {
+            asked = intent.getStringExtra(EXTRA_SCREEN)
+            if (intent.getBooleanExtra(EXTRA_UPDATE, false)) updateNow(this)
+        }
         setContent { ArsenalTheme { App() } }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         asked = intent.getStringExtra(EXTRA_SCREEN)
+        if (intent.getBooleanExtra(EXTRA_UPDATE, false)) updateNow(this)
     }
 
     override fun onStart() {
@@ -147,7 +152,7 @@ class ArsenalActivity : AppCompatActivity() {
                 onDismiss = { putOff = release.code; update = null },
                 confirmIcon = DesignR.drawable.ic_ui_refresh,
                 dismiss = "Later",
-            ) { Text("Arsenal will close.") }
+            ) { Text("Android will ask you to confirm.") }
         }
 
         val key = stack.lastIndex.toString() + stack.last()

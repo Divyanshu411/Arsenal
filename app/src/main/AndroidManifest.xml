@@ -23,7 +23,6 @@
 
     <!-- Updates from GitHub releases; after the first, Android 12+ installs them without asking. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <application
         android:requestLegacyExternalStorage="true"

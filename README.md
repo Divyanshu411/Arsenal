@@ -5,7 +5,7 @@ compass, level, ruler, flashlight, document scanner and torrent downloads. Andro
 
 ## Install
 Download `arsenal.apk` from the [latest release](https://github.com/Divyanshu411/Arsenal/releases/latest).
-The app then updates itself from new releases; Android asks you to confirm the first update.
+The app then offers new releases itself; Android asks you to confirm each update.
 This needs the repository to be public.
 
 ## Releasing
