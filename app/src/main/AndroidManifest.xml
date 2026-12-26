@@ -89,6 +89,42 @@
         <receiver
             android:name="app.arsenal.update.UpdateReceiver"
             android:exported="false" />
+        <receiver
+            android:name="app.arsenal.widget.DaysWidget"
+            android:label="@string/widget_days"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_days" />
+        </receiver>
+        <receiver
+            android:name="app.arsenal.widget.EventsWidget"
+            android:label="@string/widget_events"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_events" />
+        </receiver>
+        <receiver
+            android:name="app.arsenal.widget.MedicineWidget"
+            android:label="@string/widget_medicine"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_medicine" />
+        </receiver>
+        <receiver
+            android:name="app.arsenal.widget.WidgetRefreshReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

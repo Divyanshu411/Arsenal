@@ -5,6 +5,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
+import app.arsenal.widget.updateWidgets
 import app.arsenal.store
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -17,6 +19,8 @@ fun reschedule(context: Context, now: LocalDateTime = LocalDateTime.now()) {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
     alarms.cancel(alarm)
+    // Every change to the data comes through here. A widget that fails must not stop reminders.
+    runCatching { updateWidgets(context) }.onFailure { Log.w("Arsenal", "Widgets not updated", it) }
     val next = nextAlarm(context.store.data.value, now) ?: return
     val millis = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {

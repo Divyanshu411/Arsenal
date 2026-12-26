@@ -4,6 +4,7 @@ import android.app.UiModeManager
 import android.content.Context
 import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
+import app.arsenal.widget.updateWidgets
 
 private fun prefs(context: Context) = context.getSharedPreferences("theme", Context.MODE_PRIVATE)
 
@@ -12,6 +13,7 @@ fun isDarkChosen(context: Context) = prefs(context).getBoolean("dark", false)
 fun chooseDark(context: Context, dark: Boolean) {
     prefs(context).edit().putBoolean("dark", dark).apply()
     applyTheme(context)
+    updateWidgets(context)
 }
 
 /** Sets every screen to the chosen theme, whatever the phone is set to. */

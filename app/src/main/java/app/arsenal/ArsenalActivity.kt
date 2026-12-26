@@ -21,6 +21,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.compose.material3.Text
 import app.arsenal.ui.isDarkChosen
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,6 +38,9 @@ import app.arsenal.reminders.ui.ReminderEditor
 import app.arsenal.ui.SettingsScreen
 import app.arsenal.wheel.WheelScreen
 import uk.akane.omni.ui.MainActivity
+
+/** Which screen a widget asks for. */
+const val EXTRA_SCREEN = "screen"
 
 sealed interface Screen {
     data object Home : Screen
@@ -84,6 +88,8 @@ class ArsenalActivity : AppCompatActivity() {
     private var update by mutableStateOf<Release?>(null)
     /** The release answered "Later", so that coming back from a tool does not ask again. */
     private var putOff = 0
+    /** The screen a widget was tapped for, until it is shown. */
+    private var asked by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -93,7 +99,14 @@ class ArsenalActivity : AppCompatActivity() {
             SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         }
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        // Not after a rotation or a restart of the process: the screens are restored as they were.
+        if (savedInstanceState == null) asked = intent.getStringExtra(EXTRA_SCREEN)
         setContent { ArsenalTheme { App() } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        asked = intent.getStringExtra(EXTRA_SCREEN)
     }
 
     override fun onStart() {
@@ -121,6 +134,12 @@ class ArsenalActivity : AppCompatActivity() {
             }
         }
         BackHandler(enabled = stack.size > 1) { back() }
+        LaunchedEffect(asked) {
+            val screen = asked ?: return@LaunchedEffect
+            // Back from it goes home, whatever was open before.
+            if (stack.last() != screen) stack = listOf(Screen.Home.key, screen)
+            asked = null
+        }
         update?.let { release ->
             InkDialog(
                 "Version ${release.version} is out", "Update",
