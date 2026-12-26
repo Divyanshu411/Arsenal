@@ -23,6 +23,12 @@ class WheelTest {
 
     @Test fun oldBackupHasNoWheels() = assertTrue(decode("""{"version":1}""")!!.wheels.isEmpty())
 
+    @Test fun aSpinIsCountedAndTimed() {
+        val twice = Wheel("w", "Lunch", listOf("Ramen", "Tacos")).spun(1_000).spun(2_000)
+        assertEquals(2, twice.spins)
+        assertEquals(2_000L, twice.lastSpun)
+    }
+
     @Test fun wheelsSurviveASaveAndLoad() {
         val data = AppData(wheels = listOf(Wheel("w", "Lunch", listOf("Ramen", "Tacos"))))
         assertEquals(data, decode(encode(data)))

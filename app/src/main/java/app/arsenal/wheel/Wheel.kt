@@ -26,7 +26,13 @@ data class Wheel(
     val speed: Int = 3,
     /** 1 small to 7 large; 3 is the normal size. */
     val textSize: Int = 3,
+    /** Spins that ran to a pick. */
+    val spins: Int = 0,
+    /** When the last of them ended, in epoch milliseconds. */
+    val lastSpun: Long? = null,
 )
+
+fun Wheel.spun(at: Long): Wheel = copy(spins = spins + 1, lastSpun = at)
 
 /** How much [Wheel.textSize] enlarges the names: a half to double. */
 fun wheelTextScale(size: Int): Float = (size.coerceIn(1, 7) + 1) * 0.25f
