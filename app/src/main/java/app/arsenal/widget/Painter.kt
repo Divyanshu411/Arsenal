@@ -32,14 +32,14 @@ private const val CORNER = 16f
  * because a widget's own views take neither Arsenal's fonts nor its own light or dark choice.
  * Everything is in dp.
  */
-class Painter(context: Context, private val width: Int, private val height: Int) {
+class Painter(context: Context, private val width: Int, private val height: Int, maxDensity: Float = 10f) {
     private val themed = context.createConfigurationContext(
         Configuration(context.resources.configuration).apply {
             val night = if (isDarkChosen(context)) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
             uiMode = uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or night
         },
     )
-    private val dp = context.resources.displayMetrics.density
+    private val dp = min(context.resources.displayMetrics.density, maxDensity)
     val bitmap: Bitmap = Bitmap.createBitmap((width * dp).toInt(), (height * dp).toInt(), Bitmap.Config.ARGB_8888)
     private val canvas = Canvas(bitmap).apply { scale(dp, dp) }
 
@@ -167,6 +167,12 @@ class Painter(context: Context, private val width: Int, private val height: Int)
         val shown = TextUtils.ellipsize(value, p, max.coerceAtLeast(0f), TextUtils.TruncateAt.END).toString()
         canvas.drawText(shown, x, middle - (p.ascent() + p.descent()) / 2, p)
         return p.measureText(shown)
+    }
+
+    /** A small downward arrow with its middle at ([x], [y]). */
+    fun chevron(x: Float, y: Float, color: Int) {
+        line(x - 5, y - 2.5f, x, y + 2.5f, color = color)
+        line(x, y + 2.5f, x + 5, y - 2.5f, color = color)
     }
 
     fun icon(res: Int, x: Float, y: Float, size: Float) {

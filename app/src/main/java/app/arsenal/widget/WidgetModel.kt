@@ -2,34 +2,37 @@ package app.arsenal.widget
 
 import app.arsenal.reminders.AppData
 import app.arsenal.reminders.Dose
+import app.arsenal.reminders.Event
 import app.arsenal.reminders.TodayState
-import app.arsenal.reminders.nextDose
 import app.arsenal.reminders.today
+import app.arsenal.reminders.upcoming
+import java.time.LocalDate
 import java.time.LocalDateTime
 
-/** What the medicine widget shows: the dose that matters now and how far the day has got. */
-data class MedicineCard(
-    val dose: Dose?,
-    val state: TodayState?,
-    val ringsAt: LocalDateTime?,
-    val taken: Int,
-    val total: Int,
-)
+/** A dose on the medicine widget; [ringsAt] is later than it was due when snoozed. */
+data class ToTake(val dose: Dose, val state: TodayState, val ringsAt: LocalDateTime)
+
+/** Every dose still to take, earliest first, and how far the day has got. */
+data class MedicineList(val toTake: List<ToTake>, val taken: Int, val total: Int)
 
 private fun ringsAt(data: AppData, dose: Dose): LocalDateTime =
     data.snoozes.firstOrNull { it.medicineId == dose.medicineId && it.due == dose.due.toString() }
         ?.let { LocalDateTime.parse(it.until) } ?: dose.due
 
-fun medicineCard(data: AppData, now: LocalDateTime): MedicineCard {
+fun medicineList(data: AppData, now: LocalDateTime): MedicineList {
     val doses = today(data, now)
-    val next = nextDose(doses)
-    return MedicineCard(
-        next?.first,
-        next?.second,
-        next?.let { ringsAt(data, it.first) },
+    val open = setOf(TodayState.DUE, TodayState.MISSED, TodayState.UPCOMING)
+    return MedicineList(
+        doses.filter { it.second in open }.map { (dose, state) -> ToTake(dose, state, ringsAt(data, dose)) },
         doses.count { it.second == TodayState.TAKEN },
         doses.size,
     )
+}
+
+/** The event the countdown widget shows: the [chosen] one, else the nearest. */
+fun highlighted(data: AppData, today: LocalDate, chosen: String?): Pair<Event, Long>? {
+    val all = upcoming(data, today)
+    return all.firstOrNull { it.first.id == chosen } ?: all.firstOrNull()
 }
 
 /** When a widget next reads differently without anything being changed. */
