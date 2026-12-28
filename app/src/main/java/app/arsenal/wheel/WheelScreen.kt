@@ -1,6 +1,11 @@
 package app.arsenal.wheel
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import app.arsenal.design.R as DesignR
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
@@ -98,6 +103,7 @@ fun WheelScreen() {
 
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val wheel = data.wheels.firstOrNull { it.id == chosen } ?: data.wheels.firstOrNull()
+    val resultSounds = rememberResultSounds(wheel?.sound ?: WheelSound.TADA)
     val options = wheel?.options.orEmpty()
     val slices = wheel?.slices().orEmpty()
     val ready = options.size >= MIN_OPTIONS
@@ -144,6 +150,7 @@ fun WheelScreen() {
             resting = target.mod(360f)
             rotation.snapTo(resting)
             winner = slices[index]
+            resultSounds.play(wheel.sound)
             val now = System.currentTimeMillis()
             context.store.update { data -> data.copy(wheels = data.wheels.map { if (it.id == wheel.id) it.spun(now) else it }) }
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -159,7 +166,25 @@ fun WheelScreen() {
         // The page takes the winning colour, so the heading has to read on it.
         OnFill(page) {
             Column(Modifier.fillMaxWidth()) {
-                Label((wheel?.name ?: "Spin the wheel") + if (winner != null) " · picked ✦" else "")
+                // The wheel's name, with the way to another one beside it.
+                Row(
+                    Modifier.fillMaxWidth().padding(bottom = Arsenal.tight),
+                    horizontalArrangement = Arrangement.spacedBy(Arsenal.tight),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        (wheel?.name ?: "Spin the wheel") + if (winner != null) " · picked ✦" else "",
+                        Modifier.weight(1f),
+                        style = type.titleLarge,
+                        color = Arsenal.colors.ink,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    InkButton(
+                        "Wheels", { if (!spinning) sheet = Sheet.WHEELS },
+                        color = colors.surface, icon = DesignR.drawable.ic_ui_wheel,
+                    )
+                }
                 Text(
                     if (under >= 0) options[under] else if (ready) "Who decides?" else "Add options",
                     style = type.displayMedium,
@@ -198,20 +223,16 @@ fun WheelScreen() {
             }
         }
 
-        // Two to a row: four abreast would break the longer names on a narrow phone.
-        listOf(
-            Triple("Options", Sheet.OPTIONS, DesignR.drawable.ic_ui_list),
-            Triple("Settings", Sheet.SETTINGS, DesignR.drawable.ic_ui_sliders),
-            Triple("Wheels", Sheet.WHEELS, DesignR.drawable.ic_ui_wheel),
-            Triple("Stats", Sheet.STATS, DesignR.drawable.ic_ui_stats),
-        ).chunked(2).forEach { pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Arsenal.tight)) {
-                pair.forEach { (name, to, icon) ->
-                    InkButton(
-                        name, { if (!spinning) sheet = to }, Modifier.weight(1f),
-                        color = colors.surface, icon = icon,
-                    )
-                }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Arsenal.tight)) {
+            listOf(
+                Triple("Options", Sheet.OPTIONS, DesignR.drawable.ic_ui_list),
+                Triple("Settings", Sheet.SETTINGS, DesignR.drawable.ic_ui_sliders),
+                Triple("Stats", Sheet.STATS, DesignR.drawable.ic_ui_stats),
+            ).forEach { (name, to, icon) ->
+                InkButton(
+                    name, { if (!spinning) sheet = to }, Modifier.weight(1f),
+                    color = colors.surface, icon = icon, stacked = true,
+                )
             }
         }
     }
@@ -235,12 +256,12 @@ fun WheelScreen() {
 
     when (sheet) {
         Sheet.OPTIONS -> PaperSheet({ sheet = Sheet.NONE }) { OptionsSheet(wheel, ::edit) }
-        Sheet.SETTINGS -> PaperSheet({ sheet = Sheet.NONE }) { SettingsSheet(wheel, ::edit) }
+        Sheet.SETTINGS -> PaperSheet({ sheet = Sheet.NONE }) { SettingsSheet(wheel, ::edit, resultSounds::play) }
         Sheet.WHEELS -> PaperSheet({ sheet = Sheet.NONE }) {
             WheelsSheet(
                 data.wheels,
                 wheel,
-                onPick = { chosen = it },
+                onPick = { chosen = it; sheet = Sheet.NONE },
                 onNew = { name ->
                     val new = Wheel(UUID.randomUUID().toString(), name, emptyList())
                     change { it + new }
@@ -363,10 +384,23 @@ private fun Swatch(color: Int, label: String, selected: Boolean, onClick: () -> 
 }
 
 @Composable
-private fun SettingsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit) {
+@OptIn(ExperimentalLayoutApi::class)
+private fun SettingsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit, onHear: (WheelSound) -> Unit) {
     val options = wheel?.options.orEmpty()
     val most = maxRepeats(options.size)
     Label("Spin settings")
+    Panel(Modifier.fillMaxWidth()) {
+        Label("Result sound")
+        // Picking one plays it.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Arsenal.tight)) {
+            WheelSound.entries.forEach { sound ->
+                Chip(sound.label, sound == (wheel?.sound ?: WheelSound.TADA)) {
+                    onEdit { it.copy(sound = sound) }
+                    onHear(sound)
+                }
+            }
+        }
+    }
     if (options.size >= MIN_OPTIONS && most > 1) {
         val now = (wheel?.repeats ?: 1).coerceIn(1, most)
         Setting("Repeat slices", now, 1..most, { "× $it · ${options.size * it} slices" }) { v -> onEdit { it.copy(repeats = v) } }
@@ -432,6 +466,33 @@ private fun Setting(name: String, value: Int, range: IntRange, say: (Int) -> Str
     }
 }
 
+/** One saved wheel: its picture over its name. */
+@Composable
+private fun WheelTile(wheel: Wheel, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val colors = Arsenal.colors
+    val fill = if (selected) colors.yellow else colors.surface
+    Column(
+        modifier
+            .background(fill, Arsenal.shape)
+            .border(if (selected) Arsenal.border else Arsenal.thinBorder, colors.line, Arsenal.shape)
+            .clip(Arsenal.shape)
+            .selectable(selected, role = Role.RadioButton, onClick = onClick)
+            .padding(Arsenal.tight),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Arsenal.tight),
+    ) {
+        WheelPicture(wheel, Modifier.fillMaxWidth().aspectRatio(1f))
+        Text(
+            wheel.name,
+            style = MaterialTheme.typography.titleSmall,
+            color = colors.on(fill),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WheelsSheet(
@@ -448,8 +509,11 @@ private fun WheelsSheet(
 
     Label("Saved wheels")
     if (wheels.isEmpty()) Text("No wheels yet.", style = MaterialTheme.typography.bodyLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        wheels.forEach { Chip(it.name, it.id == current?.id) { onPick(it.id) } }
+    wheels.chunked(2).forEach { pair ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Arsenal.gap)) {
+            pair.forEach { WheelTile(it, it.id == current?.id, Modifier.weight(1f)) { onPick(it.id) } }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
+        }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         InkButton("New", { name = ""; dialog = "new" }, icon = DesignR.drawable.ic_ui_add)

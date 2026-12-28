@@ -14,6 +14,10 @@ private const val MAX_REPEATS = 10
 /** Colours handed out on their own; the rest of the palette is only picked by hand. */
 private const val AUTO_COLORS = 6
 
+/** What is heard when the wheel lands. */
+@Serializable
+enum class WheelSound(val label: String) { TADA("Tada"), SAD_HORN("Sad horn"), OFF("Off") }
+
 @Serializable
 data class Wheel(
     val id: String,
@@ -27,6 +31,7 @@ data class Wheel(
     val speed: Int = 3,
     /** 1 small to 7 large; 3 is the normal size. */
     val textSize: Int = 3,
+    val sound: WheelSound = WheelSound.TADA,
     /** Spins that ran to a pick. */
     val spins: Int = 0,
     /** When the last of them ended, in epoch milliseconds. */
