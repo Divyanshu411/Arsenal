@@ -9,7 +9,6 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -89,7 +88,6 @@ fun PickScreen(link: String?, productId: String?, onOpen: (Screen) -> Unit, onBa
         return
     }
 
-    var desktop by rememberSaveable { mutableStateOf(old?.desktop ?: false) }
     var web by remember { mutableStateOf<WebView?>(null) }
     var picked by remember { mutableStateOf<Picked?>(null) }
     var name by rememberSaveable { mutableStateOf(old?.name.orEmpty()) }
@@ -104,7 +102,7 @@ fun PickScreen(link: String?, productId: String?, onOpen: (Screen) -> Unit, onBa
         AndroidView(
             factory = {
                 WebView(it).apply {
-                    prepare(desktop)
+                    prepare()
                     addJavascriptInterface(
                         object {
                             @JavascriptInterface
@@ -144,24 +142,12 @@ fun PickScreen(link: String?, productId: String?, onOpen: (Screen) -> Unit, onBa
             modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
             onRelease = { it.destroy() },
         )
-        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(Arsenal.gap)) {
-            InkButton(
-                "Close pop-ups",
-                {
-                    web?.evaluateJavascript(plainScript(context, "popup_dismisser"), null)
-                },
-                Modifier.weight(1f), color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_close,
-            )
-            InkButton(
-                if (desktop) "Phone site" else "Desktop site",
-                {
-                    desktop = !desktop
-                    web?.prepare(desktop)
-                    web?.reload()
-                },
-                Modifier.weight(1f), color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_refresh,
-            )
-        }
+        InkButton(
+            "Close pop-ups",
+            { web?.evaluateJavascript(plainScript(context, "popup_dismisser"), null) },
+            Modifier.fillMaxWidth().padding(16.dp),
+            color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_close,
+        )
     }
 
     picked?.let { found ->
@@ -176,7 +162,6 @@ fun PickScreen(link: String?, productId: String?, onOpen: (Screen) -> Unit, onBa
                 config = found.config,
                 image = image,
                 target = target.toDoubleOrNull(),
-                desktop = desktop,
                 checkedAt = now,
                 error = null,
                 pending = null,

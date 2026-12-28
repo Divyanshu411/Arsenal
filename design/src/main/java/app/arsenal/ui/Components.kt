@@ -310,12 +310,12 @@ fun Field(
 
 /** A choice that can be on or off; on is filled yellow and outlined heavier. */
 @Composable
-fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
+fun Chip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val colors = Arsenal.colors
     val fill = if (selected) colors.yellow else colors.surface
     val ink = colors.on(fill)
     Box(
-        Modifier
+        modifier
             .background(fill, Arsenal.shape)
             .border(if (selected) Arsenal.border else Arsenal.thinBorder, colors.line, Arsenal.shape)
             .clip(Arsenal.shape)

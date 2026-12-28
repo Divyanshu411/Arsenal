@@ -177,6 +177,11 @@
     }
   } catch (_) {}
 
+  // Changed for Arsenal: Amazon's own photo wins. It sits in a carousel that the
+  // checks above skip, which left the Prime logo as the best picture on the page.
+  var own = document.querySelector('#landingImage, #main-image, #imgBlkFront');
+  if (own) addCandidate(resolveImgUrl(own), 1000);
+
   // 2. Meta tags.
   var metaSelectors = [
     'meta[property="og:image:secure_url"]',
