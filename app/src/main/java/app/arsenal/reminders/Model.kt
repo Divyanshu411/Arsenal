@@ -1,5 +1,6 @@
 package app.arsenal.reminders
 
+import app.arsenal.tracker.Product
 import app.arsenal.wheel.Wheel
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -98,6 +99,9 @@ data class AppData(
     val snoozes: List<Snooze> = emptyList(),
     val wheels: List<Wheel> = emptyList(),
     val lastFired: String? = null,
+    val products: List<Product> = emptyList(),
+    /** How often prices are checked. */
+    val priceHours: Int = 6,
 )
 
 private val json = Json {
@@ -139,4 +143,5 @@ private fun check(data: AppData) {
         LocalDateTime.parse(it.until)
     }
     data.lastFired?.let(LocalDateTime::parse)
+    require(data.priceHours >= 1)
 }

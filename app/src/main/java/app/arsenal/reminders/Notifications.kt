@@ -11,6 +11,7 @@ import android.media.AudioAttributes
 import android.net.Uri
 import android.text.format.DateFormat
 import app.arsenal.ArsenalActivity
+import app.arsenal.tracker.PRICES
 import uk.akane.omni.R
 import java.time.LocalDate
 import java.time.ZoneId
@@ -36,6 +37,7 @@ fun createChannels(context: Context) {
             doseChannel(context),
             NotificationChannel(EVENTS, "Events", NotificationManager.IMPORTANCE_DEFAULT),
             NotificationChannel(STOCK, "Stock and expiry", NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(PRICES, "Price changes", NotificationManager.IMPORTANCE_DEFAULT),
         ),
     )
     // Deleting a channel takes its notices down, so wait until none are showing.

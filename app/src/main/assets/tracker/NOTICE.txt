@@ -1,0 +1,6 @@
+The .js files in this folder are copied unchanged from TrackUp
+(https://github.com/bbohra667/trackup), Copyright 2026 Burhanuddin Bohra,
+under the Apache License 2.0 (LICENSE-TrackUp.txt). Two are changed, where marked:
+tap_picker.js takes only numbers with a currency beside them, and
+shared_preamble.js reads pence that follow a price ending in a point. The Kotlin files in
+app/arsenal/tracker port some of TrackUp's price rules and page loading.

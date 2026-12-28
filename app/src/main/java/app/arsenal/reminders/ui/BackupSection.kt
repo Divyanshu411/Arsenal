@@ -25,6 +25,7 @@ import app.arsenal.reminders.decode
 import app.arsenal.reminders.encode
 import app.arsenal.reminders.reschedule
 import app.arsenal.store
+import app.arsenal.tracker.scheduleChecks
 import app.arsenal.ui.Arsenal
 import app.arsenal.ui.InkButton
 import app.arsenal.ui.InkDialog
@@ -72,13 +73,14 @@ fun ImportButton(modifier: Modifier = Modifier) {
                 // Start announcing from now, not from when the backup was made.
                 val saved = context.store.replace(backup.copy(lastFired = LocalDateTime.now().toString()))
                 reschedule(context)
+                scheduleChecks(context, backup.priceHours)
                 say(context, if (saved) "Backup imported" else "Could not save the backup on this phone")
             },
             onDismiss = { chosen = null },
         ) {
             Text(
-                "The backup has ${backup.medicines.size} medicines, ${backup.events.size} events " +
-                    "and ${backup.wheels.size} wheels. " +
+                "The backup has ${backup.medicines.size} medicines, ${backup.events.size} events, " +
+                    "${backup.wheels.size} wheels and ${backup.products.size} tracked prices. " +
                     "What is in the app now will be replaced.",
                 style = MaterialTheme.typography.bodyLarge,
             )

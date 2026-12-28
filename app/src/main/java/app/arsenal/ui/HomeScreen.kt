@@ -97,6 +97,7 @@ private val tools = listOf(
     Tool("wheel", "Wheel", R.drawable.ic_art_wheel, Screen.Wheel),
     Tool("password", "Password", R.drawable.ic_art_password, Screen.Password),
     Tool("scanner", "Scanner", R.drawable.ic_art_scanner, activity = org.fairscan.app.MainActivity::class.java),
+    Tool("prices", "Prices", R.drawable.ic_art_prices, Screen.Prices),
     Tool("torrent", "Torrent", R.drawable.ic_art_torrent, activity = org.proninyaroslav.libretorrent.MainActivity::class.java),
 )
 
@@ -123,7 +124,7 @@ fun HomeScreen(onOpen: (Screen) -> Unit, onTool: (Int) -> Unit) {
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     }
     // A damaged file is never written over, so anything added now would be lost.
-    val shown = order.filterNot { context.store.damaged && it == "medicine" }
+    val shown = order.filterNot { context.store.damaged && (it == "medicine" || it == "prices") }
 
     Box(Modifier.fillMaxSize().paper().safeDrawingPadding()) {
         LazyVerticalGrid(
