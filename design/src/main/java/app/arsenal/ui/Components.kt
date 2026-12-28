@@ -277,6 +277,7 @@ fun Field(
     label: String,
     modifier: Modifier = Modifier.fillMaxWidth(),
     number: Boolean = false,
+    link: Boolean = false,
 ) {
     OutlinedTextField(
         value = value,
@@ -285,6 +286,8 @@ fun Field(
         singleLine = true,
         keyboardOptions = if (number) {
             KeyboardOptions(keyboardType = KeyboardType.Number)
+        } else if (link) {
+            KeyboardOptions(keyboardType = KeyboardType.Uri)
         } else {
             KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
         },

@@ -1,6 +1,11 @@
 package app.arsenal
 
 import app.arsenal.password.PasswordScreen
+import android.widget.Toast
+import app.arsenal.tracker.firstUrl
+import app.arsenal.tracker.ui.PickScreen
+import app.arsenal.tracker.ui.PricesScreen
+import app.arsenal.tracker.ui.ProductScreen
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -50,6 +55,11 @@ sealed interface Screen {
     data object Wheel : Screen
     data object Password : Screen
     data object Settings : Screen
+    data object Prices : Screen
+    data class Product(val productId: String) : Screen
+    /** Picking a price: a new link, or a [productId] whose price was lost. */
+    data class Pick(val link: String?) : Screen
+    data class Repick(val productId: String) : Screen
     data class Reminder(val medicineId: String?) : Screen
     data class Editor(val medicineId: String?) : Screen
     data class EventEditor(val eventId: String?) : Screen
@@ -62,6 +72,10 @@ sealed interface Screen {
             Wheel -> "wheel"
             Password -> "password"
             Settings -> "settings"
+            Prices -> "prices"
+            is Product -> "product:$productId"
+            is Pick -> "pick:" + link.orEmpty()
+            is Repick -> "repick:$productId"
             is Reminder -> "reminder:" + medicineId.orEmpty()
             is Editor -> "editor:" + medicineId.orEmpty()
             is EventEditor -> "event:" + eventId.orEmpty()
@@ -76,6 +90,10 @@ sealed interface Screen {
                 "wheel" -> Wheel
                 "password" -> Password
                 "settings" -> Settings
+                "prices" -> Prices
+                "product" -> Product(id.orEmpty())
+                "pick" -> Pick(id)
+                "repick" -> Repick(id.orEmpty())
                 "reminder" -> Reminder(id)
                 "editor" -> Editor(id)
                 "event" -> EventEditor(id)
@@ -102,7 +120,7 @@ class ArsenalActivity : AppCompatActivity() {
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         // Not after a rotation or a restart of the process: the screens are restored as they were.
         if (savedInstanceState == null) {
-            asked = intent.getStringExtra(EXTRA_SCREEN)
+            asked = screenFor(intent)
             if (intent.getBooleanExtra(EXTRA_UPDATE, false)) updateNow(this)
         }
         setContent { ArsenalTheme { App() } }
@@ -110,8 +128,16 @@ class ArsenalActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        asked = intent.getStringExtra(EXTRA_SCREEN)
+        asked = screenFor(intent)
         if (intent.getBooleanExtra(EXTRA_UPDATE, false)) updateNow(this)
+    }
+
+    /** A widget or notification names its screen; a link shared from a shop opens it to pick the price. */
+    private fun screenFor(intent: Intent): String? {
+        if (intent.action != Intent.ACTION_SEND) return intent.getStringExtra(EXTRA_SCREEN)
+        val link = firstUrl(intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty())
+        if (link == null) Toast.makeText(this, "No link in what was shared", Toast.LENGTH_LONG).show()
+        return link?.let { Screen.Pick(it).key }
     }
 
     override fun onStart() {
@@ -164,6 +190,10 @@ class ArsenalActivity : AppCompatActivity() {
                 Screen.Wheel -> WheelScreen()
                 Screen.Password -> PasswordScreen()
                 Screen.Settings -> SettingsScreen()
+                Screen.Prices -> PricesScreen(open)
+                is Screen.Product -> ProductScreen(screen.productId, open, back)
+                is Screen.Pick -> PickScreen(screen.link, null, open, back)
+                is Screen.Repick -> PickScreen(null, screen.productId, open, back)
                 is Screen.Reminder -> ReminderEditor(screen.medicineId, open, back)
                 is Screen.Editor -> MedicineEditor(screen.medicineId, back)
                 is Screen.EventEditor -> EventEditor(screen.eventId, back)
