@@ -1,6 +1,11 @@
 package app.arsenal.wheel
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -39,6 +44,29 @@ val wheelPalette = listOf(
 private fun DrawScope.polar(degrees: Float, distance: Float): Offset {
     val a = Math.toRadians(degrees.toDouble())
     return Offset(center.x + distance * cos(a).toFloat(), center.y + distance * sin(a).toFloat())
+}
+
+/** The width in dp a wheel is drawn at on the screen, which a small picture of it shrinks from. */
+private val FULL_SIZE = 360.dp
+
+/** [wheel] as it looks on the screen, scaled down whole: slices, names, rim and pointer. */
+@Composable
+fun WheelPicture(wheel: Wheel, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier) {
+        val density = LocalDensity.current
+        val scale = maxWidth / FULL_SIZE
+        val slices = wheel.slices()
+        CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
+            WheelDial(
+                names = slices.map { wheel.options[it] },
+                fills = slices.map { wheelPalette[wheel.colorIndex(it).mod(wheelPalette.size)].second },
+                // The first slice sits under the pointer, as on a wheel at rest.
+                rotation = { -180f / slices.size.coerceAtLeast(1) },
+                textSize = wheel.textSize,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
 }
 
 /**
