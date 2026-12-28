@@ -135,7 +135,8 @@ class ArsenalActivity : AppCompatActivity() {
     /** A widget or notification names its screen; a link shared from a shop opens it to pick the price. */
     private fun screenFor(intent: Intent): String? {
         if (intent.action != Intent.ACTION_SEND) return intent.getStringExtra(EXTRA_SCREEN)
-        val link = firstUrl(intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty())
+        // Android keeps a share's action but not its text when it reopens the app after closing it.
+        val link = firstUrl(intent.getStringExtra(Intent.EXTRA_TEXT) ?: return null)
         if (link == null) Toast.makeText(this, "No link in what was shared", Toast.LENGTH_LONG).show()
         return link?.let { Screen.Pick(it).key }
     }

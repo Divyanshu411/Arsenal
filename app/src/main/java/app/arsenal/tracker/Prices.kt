@@ -24,7 +24,6 @@ data class Product(
     val image: String? = null,
     val target: Double? = null,
     val notifyRise: Boolean = false,
-    val desktop: Boolean = false,
     val paused: Boolean = false,
     val outOfStock: Boolean = false,
     /** A suspicious reading that a second one has to agree with. */
@@ -46,6 +45,8 @@ data class Reading(
     val availability: String = "",
     val score: Int = -1,
     val oraclePrice: String = "",
+    /** The shop's own product photo, where the page marks one. */
+    val image: String = "",
 )
 
 enum class Alert { TARGET, DROP, RISE, BACK }
@@ -189,7 +190,10 @@ fun applied(product: Product, reading: Reading?, now: Long): Checked {
     }
     val old = product.price
     val oracle = parsePrice(reading.oraclePrice)
-    val read = product.copy(checkedAt = now, error = null)
+    val read = product.copy(
+        checkedAt = now, error = null,
+        image = reading.image.takeIf { it.startsWith("http") } ?: product.image,
+    )
     // The page's own product data still says the old price, and the reading is a weak one.
     if (old > 0 && oracle != null && reading.source == "dom" && reading.score < LOW_SCORE &&
         abs(oracle - old) / old <= TOLERANCE && abs(price - oracle) / oracle > TOLERANCE

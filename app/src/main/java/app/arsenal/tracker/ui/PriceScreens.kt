@@ -4,10 +4,15 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -89,13 +94,20 @@ private fun Picture(url: String?, modifier: Modifier) {
                 val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeFile(file.path, size)
                 val options = BitmapFactory.Options().apply {
-                    inSampleSize = (maxOf(size.outWidth, size.outHeight) / 320).coerceAtLeast(1)
+                    inSampleSize = (maxOf(size.outWidth, size.outHeight) / 640).coerceAtLeast(1)
                 }
                 BitmapFactory.decodeFile(file.path, options)
             }.getOrNull()
         }
     }
-    bitmap?.let { Image(it.asImageBitmap(), null, modifier, contentScale = ContentScale.Fit) }
+    bitmap?.let {
+        Box(
+            modifier
+                .background(Color.White, Arsenal.shape)
+                .border(Arsenal.thinBorder, Arsenal.colors.line, Arsenal.shape)
+                .padding(8.dp),
+        ) { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+    }
 }
 
 /** "▼ 12%" against the price it was first tracked at. */
@@ -108,7 +120,6 @@ private fun Change(product: Product) {
     Stamp((if (down) "▼ " else "▲ ") + "$percent%", if (down) Arsenal.colors.leaf else Arsenal.colors.red)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PricesScreen(onOpen: (Screen) -> Unit) {
     val context = LocalContext.current
@@ -116,25 +127,27 @@ fun PricesScreen(onOpen: (Screen) -> Unit) {
     val busy by checking.collectAsState()
     Page("Prices") {
         NotificationGate()
-        InkButton(
-            "Track a price", { onOpen(Screen.Pick(null)) },
-            Modifier.fillMaxWidth(), color = Arsenal.colors.yellow, icon = DesignR.drawable.ic_ui_add,
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(Arsenal.gap)) {
+            InkButton(
+                "Add", { onOpen(Screen.Pick(null)) },
+                Modifier.weight(1f), color = Arsenal.colors.yellow, icon = DesignR.drawable.ic_ui_add,
+            )
+            if (data.products.isNotEmpty()) InkButton(
+                if (busy.isEmpty()) "Check all" else "Checking…",
+                { checkNow(context, data.products.filterNot { it.paused }.map { it.id }) },
+                Modifier.weight(1f), color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_refresh,
+                enabled = busy.isEmpty(),
+            )
+        }
         if (data.products.isEmpty()) {
             Panel(Modifier.fillMaxWidth()) { Text("Nothing tracked yet.") }
             return@Page
         }
-        InkButton(
-            if (busy.isEmpty()) "Check all" else "Checking…",
-            { checkNow(context, data.products.filterNot { it.paused }.map { it.id }) },
-            Modifier.fillMaxWidth(), color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_refresh,
-            enabled = busy.isEmpty(),
-        )
         data.products.forEach { product ->
-            Panel(Modifier.fillMaxWidth(), onClick = { onOpen(Screen.Product(product.id)) }) {
+            Panel(Modifier.fillMaxWidth(), onClick = { onOpen(Screen.Product(product.id)) }, padding = 12.dp) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Arsenal.gap)) {
-                    Picture(product.image, Modifier.size(64.dp))
-                    androidx.compose.foundation.layout.Column(
+                    Picture(product.image, Modifier.size(80.dp))
+                    Column(
                         verticalArrangement = Arrangement.spacedBy(Arsenal.tight),
                     ) {
                         Text(
@@ -156,12 +169,9 @@ fun PricesScreen(onOpen: (Screen) -> Unit) {
             }
         }
         Label("Check every")
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Arsenal.tight),
-            verticalArrangement = Arrangement.spacedBy(Arsenal.tight),
-        ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Arsenal.tight)) {
             intervals.forEach { hours ->
-                Chip("$hours h", data.priceHours == hours) {
+                Chip("$hours h", data.priceHours == hours, Modifier.weight(1f)) {
                     if (context.store.update { it.copy(priceHours = hours) }) scheduleChecks(context, hours)
                 }
             }
@@ -179,8 +189,8 @@ private fun Chart(product: Product) {
     val low = points.minOf { it.price }
     val high = points.maxOf { it.price }
     Panel(Modifier.fillMaxWidth()) {
-        Label("Highest ${money(high, product.currency)}")
-        Canvas(Modifier.fillMaxWidth().height(140.dp).padding(vertical = 4.dp)) {
+        Label("Since ${day(points.first().at, "d MMM yyyy")}")
+        Canvas(Modifier.fillMaxWidth().height(96.dp).padding(vertical = 4.dp)) {
             val from = points.first().at
             val span = (maxOf(product.checkedAt ?: from, points.last().at) - from).coerceAtLeast(1)
             fun x(at: Long) = size.width * (at - from) / span
@@ -200,12 +210,13 @@ private fun Chart(product: Product) {
                 drawLine(target, Offset(0f, y(it)), Offset(size.width, y(it)), 2.dp.toPx())
             }
         }
-        Label("Lowest ${money(low, product.currency)}")
-        Label("Since ${day(points.first().at, "d MMM yyyy")}")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Label("Low ${money(low, product.currency)}")
+            Label("High ${money(high, product.currency)}")
+        }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProductScreen(id: String, onOpen: (Screen) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -215,7 +226,7 @@ fun ProductScreen(id: String, onOpen: (Screen) -> Unit, onBack: () -> Unit) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
 
-    Page("Price") {
+    Page {
         if (product == null) {
             Panel(Modifier.fillMaxWidth()) { Text("This product is no longer tracked.") }
             return@Page
@@ -223,11 +234,17 @@ fun ProductScreen(id: String, onOpen: (Screen) -> Unit, onBack: () -> Unit) {
         fun change(f: (Product) -> Product) =
             editProducts(context) { all -> all.map { if (it.id == id) f(it) else it } }
 
+        Picture(product.image, Modifier.fillMaxWidth().height(220.dp))
         Panel(Modifier.fillMaxWidth()) {
-            Picture(product.image, Modifier.fillMaxWidth().height(160.dp))
-            Text(product.name, style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(Arsenal.tight)) {
-                Text(money(product.price, product.currency), style = MaterialTheme.typography.headlineMedium)
+            Text(
+                product.name, style = MaterialTheme.typography.titleMedium,
+                maxLines = 3, overflow = TextOverflow.Ellipsis,
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Arsenal.gap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(money(product.price, product.currency), style = MaterialTheme.typography.headlineLarge)
                 Change(product)
             }
             product.target?.let { Label("Target ${money(it, product.currency)}") }
@@ -240,37 +257,37 @@ fun ProductScreen(id: String, onOpen: (Screen) -> Unit, onBack: () -> Unit) {
                 Text("Read ${money(it, product.currency)}. Checking again before believing it.")
             }
         }
-        InkButton(
-            if (id in busy) "Checking…" else "Check now", { checkNow(context, listOf(id)) },
-            Modifier.fillMaxWidth(), color = Arsenal.colors.yellow, icon = DesignR.drawable.ic_ui_refresh,
-            enabled = id !in busy,
-        )
-        InkButton(
-            "Open in browser",
-            { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(product.url))) } },
-            Modifier.fillMaxWidth(), color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_next,
-        )
-        Chart(product)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Arsenal.tight),
-            verticalArrangement = Arrangement.spacedBy(Arsenal.tight),
-        ) {
-            Chip("Tell me of rises", product.notifyRise) { change { it.copy(notifyRise = !it.notifyRise) } }
-            Chip("Desktop site", product.desktop) { change { it.copy(desktop = !it.desktop) } }
-            Chip("Paused", product.paused) { change { it.copy(paused = !it.paused) } }
+        Row(horizontalArrangement = Arrangement.spacedBy(Arsenal.gap)) {
+            InkButton(
+                if (id in busy) "Checking…" else "Check now", { checkNow(context, listOf(id)) },
+                Modifier.weight(1f), color = Arsenal.colors.yellow, icon = DesignR.drawable.ic_ui_refresh,
+                enabled = id !in busy,
+            )
+            InkButton(
+                "Shop",
+                { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(product.url))) } },
+                Modifier.weight(1f), color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_next,
+            )
         }
-        InkButton(
-            "Edit", { editing = true }, Modifier.fillMaxWidth(),
-            color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_edit,
-        )
-        InkButton(
-            "Pick the price again", { onOpen(Screen.Repick(id)) }, Modifier.fillMaxWidth(),
-            color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_undo,
-        )
-        InkButton(
-            "Delete", { deleting = true }, Modifier.fillMaxWidth(),
-            color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_trash,
-        )
+        Chart(product)
+        Row(horizontalArrangement = Arrangement.spacedBy(Arsenal.tight)) {
+            Chip("Rises", product.notifyRise, Modifier.weight(1f)) { change { it.copy(notifyRise = !it.notifyRise) } }
+            Chip("Pause", product.paused, Modifier.weight(1f)) { change { it.copy(paused = !it.paused) } }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Arsenal.gap)) {
+            InkButton(
+                "Edit", { editing = true }, Modifier.weight(1f),
+                color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_edit, stacked = true,
+            )
+            InkButton(
+                "Re-pick", { onOpen(Screen.Repick(id)) }, Modifier.weight(1f),
+                color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_undo, stacked = true,
+            )
+            InkButton(
+                "Delete", { deleting = true }, Modifier.weight(1f),
+                color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_trash, stacked = true,
+            )
+        }
 
         if (editing) {
             var name by rememberSaveable { mutableStateOf(product.name) }
@@ -279,7 +296,7 @@ fun ProductScreen(id: String, onOpen: (Screen) -> Unit, onBack: () -> Unit) {
                 change { it.copy(name = name.trim().ifEmpty { it.name }, target = target.toDoubleOrNull()) }
                 editing = false
             }, { editing = false }) {
-                androidx.compose.foundation.layout.Column(
+                Column(
                     verticalArrangement = Arrangement.spacedBy(Arsenal.gap),
                 ) {
                     Field(name, { name = it }, "Name")

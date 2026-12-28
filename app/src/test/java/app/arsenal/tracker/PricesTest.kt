@@ -84,6 +84,13 @@ class PricesTest {
         assertEquals(1, after.product.history.size)
     }
 
+    @Test fun aCheckReplacesAWrongPicture() {
+        val logo = product.copy(image = "https://x.com/logo.png")
+        val after = applied(logo, read("£1000").copy(image = "https://x.com/kettle.jpg"), now)
+        assertEquals("https://x.com/kettle.jpg", after.product.image)
+        assertEquals("https://x.com/logo.png", applied(logo, read("£1000"), now).product.image)
+    }
+
     @Test fun guessesTheCurrency() {
         assertEquals("GBP", currencyOf("£ 499", "https://x.com"))
         assertEquals("GBP", currencyOf("499", "https://x.com"))

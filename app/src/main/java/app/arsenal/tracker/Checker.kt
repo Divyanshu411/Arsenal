@@ -68,6 +68,11 @@ fun script(context: Context, name: String, vararg values: Pair<String, String>):
 
 private val main = Handler(Looper.getMainLooper())
 
+/** Amazon's own product photo; empty on a page that does not mark one this way. */
+private const val SHOP_PHOTO = "(function() {" +
+    "var i = document.querySelector('#landingImage, #main-image, #imgBlkFront');" +
+    "return i ? i.getAttribute('data-old-hires') || i.src : ''; })()"
+
 private val trackers = listOf(
     "doubleclick.net", "google-analytics.com", "googletagmanager.com", "googlesyndication.com",
     "googleadservices.com", "connect.facebook.net", "amazon-adsystem.com", "hotjar.com", "criteo.com",
@@ -90,7 +95,7 @@ private suspend fun readPage(context: Context, product: Product): Reading? = wit
                     if (done.isActive) done.resumeWith(Result.success(reading))
                 }
                 val web = WebView(context.applicationContext).also { view = it }
-                web.prepare(product.desktop)
+                web.prepare()
                 web.settings.blockNetworkImage = true
                 // A kept copy of the page would report an old price.
                 web.settings.cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
@@ -102,7 +107,12 @@ private suspend fun readPage(context: Context, product: Product): Reading? = wit
                         fun onPriceResult(json: String) {
                             // Not web.post: a view that is never on screen only holds on to it.
                             main.post {
-                                finish(runCatching { trackerJson.decodeFromString<Reading>(json) }.getOrNull())
+                                val reading = runCatching { trackerJson.decodeFromString<Reading>(json) }.getOrNull()
+                                if (reading == null) finish(null)
+                                else web.evaluateJavascript(SHOP_PHOTO) { raw ->
+                                    val photo = runCatching { trackerJson.decodeFromString<String>(raw) }.getOrDefault("")
+                                    finish(reading.copy(image = photo))
+                                }
                             }
                         }
                     },
@@ -145,18 +155,15 @@ private fun exactly(size: Int) =
 
 /** What every page is loaded with, seen or not. */
 @SuppressLint("SetJavaScriptEnabled")
-fun WebView.prepare(desktop: Boolean) {
+fun WebView.prepare() {
     settings.javaScriptEnabled = true
     settings.domStorageEnabled = true
     settings.useWideViewPort = true
     settings.loadWithOverviewMode = true
     settings.allowFileAccess = false
     settings.allowContentAccess = false
-    settings.userAgentString = if (desktop) {
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36"
-    } else {
+    settings.userAgentString =
         "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Mobile Safari/537.36"
-    }
 }
 
 /** Changes the products; false if it could not be saved. */
