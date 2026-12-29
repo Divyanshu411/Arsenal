@@ -60,7 +60,7 @@ dependencies {
     implementation("commons-io:commons-io:2.5")
     implementation("org.apache.commons:commons-text:1.15.0")
     implementation("com.google.code.gson:gson:2.14.0")
-    implementation("net.java.dev.jna:jna:5.19.1")
+    implementation("net.java.dev.jna:jna:5.19.1@aar")
     implementation("com.squareup.moshi:moshi:1.15.2")
     implementation("com.squareup.moshi:moshi-adapters:1.15.2")
     annotationProcessor("androidx.room:room-compiler:2.8.4")
