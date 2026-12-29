@@ -10,8 +10,9 @@ android {
     namespace = "uk.akane.omni"
     compileSdk = 37
 
+    // English only: the libraries' translations add megabytes.
     androidResources {
-        generateLocaleConfig = true
+        localeFilters += "en"
     }
 
     buildFeatures {
