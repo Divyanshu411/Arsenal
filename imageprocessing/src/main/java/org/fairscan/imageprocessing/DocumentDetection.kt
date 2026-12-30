@@ -241,7 +241,3 @@ fun rotate(input: Mat, degrees: Int): Mat {
 fun Point.toCv(): org.opencv.core.Point {
     return org.opencv.core.Point(x, y)
 }
-
-fun Size.toImageSize(): ImageSize {
-    return ImageSize(width, height)
-}

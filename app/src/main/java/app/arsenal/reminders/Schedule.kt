@@ -18,6 +18,7 @@ private val expiryNoticeDays = listOf(30, 7, 0)
 private const val EXPIRY_NOTICE_MINUTE = 540
 private const val CATCH_UP_HOURS = 12L
 private const val NOTICE_CATCH_UP_HOURS = 24L * 7
+private const val SOON_DAYS = 2L
 private const val LOOK_AHEAD_DAYS = 400L
 
 fun minuteOfDay(date: LocalDate, minute: Int): LocalDateTime = date.atTime(minute / 60, minute % 60)
@@ -116,7 +117,9 @@ fun catchUp(data: AppData, lastFired: LocalDateTime?, now: LocalDateTime): List<
 
 fun nextAlarm(data: AppData, now: LocalDateTime): LocalDateTime? {
     val end = now.plusDays(LOOK_AHEAD_DAYS)
-    dueBetween(data, now, end).firstOrNull()?.let { return it.at }
+    // The next thing is nearly always close, so the long search is seldom needed.
+    (dueBetween(data, now, now.plusDays(SOON_DAYS)).firstOrNull() ?: dueBetween(data, now, end).firstOrNull())
+        ?.let { return it.at }
     // Something may lie further off than the search reaches: wake then and look again.
     val more = data.events.isNotEmpty() || data.medicines.any { !it.finished && (it.schedule != null || it.expiry != null) }
     return end.takeIf { more }

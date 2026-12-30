@@ -44,7 +44,7 @@ class RulerFragment : BaseFragment() {
         }
 
         sheetMaterialButton.setOnClickListener {
-            SwitchBottomSheet(SwitchBottomSheet.CallFragmentType.RULER).show(parentFragmentManager, "switch_bottom_sheet")
+            SwitchBottomSheet().show(parentFragmentManager, "switch_bottom_sheet")
         }
         return rootView
     }

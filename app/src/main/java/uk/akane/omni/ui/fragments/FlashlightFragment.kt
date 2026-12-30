@@ -43,34 +43,19 @@ class FlashlightFragment : BaseFragment() {
     private lateinit var prefs: SharedPreferences
 
     private var torchListener: CameraManager.TorchCallback = object : CameraManager.TorchCallback() {
-        override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
-            if (!isUserTouching && !notSupported &&
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                maximumFlashlightLevel != null && maximumFlashlightLevel!! > 1) {
-                flashlightSlider.value = if (enabled) cameraManager.getTorchStrengthLevel(cameraId)
-                    .toFloat() else 0.0f
-                if (this@FlashlightFragment::flashlightSlider.isInitialized) {
-                    switchTrackColor(flashlightSlider.value)
-                }
-            } else if (
-                !isUserTouching && !notSupported &&
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                flashlightSlider.value = if (enabled) 1.0f else 0.0f
-            }
-        }
+        override fun onTorchModeChanged(cameraId: String, enabled: Boolean) = show(cameraId, enabled)
 
-        override fun onTorchStrengthLevelChanged(cameraId: String, newStrengthLevel: Int) {
-            if (!isUserTouching && !notSupported &&
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                maximumFlashlightLevel != null && maximumFlashlightLevel!! > 1) {
-                flashlightSlider.value = cameraManager.getTorchStrengthLevel(cameraId).toFloat()
-                if (this@FlashlightFragment::flashlightSlider.isInitialized) {
-                    switchTrackColor(flashlightSlider.value)
-                }
-            } else if (
-                !isUserTouching && !notSupported &&
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                flashlightSlider.value = if (newStrengthLevel == 1) 1.0f else 0.0f
+        override fun onTorchStrengthLevelChanged(cameraId: String, newStrengthLevel: Int) =
+            show(cameraId, newStrengthLevel > 0)
+
+        /** Follows the torch when something else, such as quick settings, changes it. */
+        private fun show(cameraId: String, on: Boolean) {
+            if (isUserTouching || notSupported || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+            if (maximumFlashlightLevel!! > 1) {
+                flashlightSlider.value = if (on) cameraManager.getTorchStrengthLevel(cameraId).toFloat() else 0f
+                switchTrackColor(flashlightSlider.value)
+            } else {
+                flashlightSlider.value = if (on) 1f else 0f
             }
         }
     }
@@ -124,7 +109,7 @@ class FlashlightFragment : BaseFragment() {
         }
 
         sheetMaterialButton.setOnClickListener {
-            SwitchBottomSheet(SwitchBottomSheet.CallFragmentType.FLASHLIGHT).show(parentFragmentManager, "switch_bottom_sheet")
+            SwitchBottomSheet().show(parentFragmentManager, "switch_bottom_sheet")
         }
 
         if (notSupported) {
@@ -197,7 +182,7 @@ class FlashlightFragment : BaseFragment() {
         if (maximumFlashlightLevel == 1) {
             cameraManager.setTorchMode(
                 keyCameraId!!,
-                if (value >= 0.5f) true else false
+                value >= 0.5f
             )
         } else if (value >= 0.5){
             cameraManager.turnOnTorchWithStrengthLevel(keyCameraId!!, value.toInt())

@@ -24,8 +24,6 @@ class LogRepository(private val file: File) {
     private val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS")
         .withZone(ZoneId.systemDefault())
 
-    fun getLogs(): String = if (file.exists()) file.readText() else ""
-
     fun log(tag: String, message: String, throwable: Throwable) {
         val timestamp = formatter.format(Instant.now())
 

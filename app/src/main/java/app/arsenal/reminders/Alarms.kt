@@ -32,22 +32,26 @@ fun reschedule(context: Context, now: LocalDateTime = LocalDateTime.now()) {
 
 /** Announces everything that became due since the last time, then sets the next alarm. */
 fun fire(context: Context) {
+    val now = LocalDateTime.now()
+    announceDue(context, now)
+    if (!context.store.damaged) reschedule(context, now)
+}
+
+private fun announceDue(context: Context, now: LocalDateTime) {
     val store = context.store
     // Nothing is known about what is due, so say so rather than go quiet.
     if (store.damaged) return announceDamaged(context)
-    val now = LocalDateTime.now()
     val data = store.data.value
     catchUp(data, data.lastFired?.let(LocalDateTime::parse), now).forEach { announce(context, data, it) }
     if (!store.update { it.copy(lastFired = now.toString()) }) announceUnsaved(context)
-    reschedule(context, now)
 }
 
 /**
- * Every user change goes through here. Firing first moves lastFired to now, so something added
+ * Every user change goes through here. Announcing first moves lastFired to now, so something added
  * with a time already past is not announced as if it had been missed. False when not saved.
  */
 fun edit(context: Context, change: (AppData) -> AppData): Boolean {
-    fire(context)
+    announceDue(context, LocalDateTime.now())
     val store = context.store
     fun inUse() = store.data.value.medicines.filterNot { it.finished }.map { it.id }.toSet()
     fun reminded() = store.data.value.medicines.filter { it.schedule != null }.map { it.id }.toSet()

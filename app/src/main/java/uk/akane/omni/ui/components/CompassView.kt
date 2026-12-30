@@ -16,7 +16,8 @@ class CompassView @JvmOverloads constructor(
 ) : ConstraintLayout(context, attrs, defStyleAttr, defStyleRes) {
 
     private val directionTextViews: List<TextView>
-    private var degreeIndicatorTextView: TextView
+    private val degreeIndicatorTextView: TextView
+    private var shownDegree = -1
 
     init {
         inflate(context, R.layout.compass_layout, this)
@@ -34,8 +35,11 @@ class CompassView @JvmOverloads constructor(
     @SuppressLint("StringFormatMatches")
     fun rotate(degree: Float) {
         this.rotation = degree
-        degreeIndicatorTextView.text =
-            context.getString(R.string.degree_format, degree.toInt().absoluteValue)
+        val whole = degree.toInt().absoluteValue
+        if (whole != shownDegree) {
+            shownDegree = whole
+            degreeIndicatorTextView.text = context.getString(R.string.degree_format, whole)
+        }
         directionTextViews.forEach { it.rotation = -degree }
     }
 

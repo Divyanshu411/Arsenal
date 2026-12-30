@@ -56,7 +56,6 @@ public class MainActivity extends ThemeActivity {
 
     private static final String KEY_PERMISSION_DENIED_DIALOG_REQUEST = TAG + "_permission_denied";
 
-    public static final String ACTION_ADD_TORRENT_SHORTCUT = "org.proninyaroslav.libretorrent.ADD_TORRENT_SHORTCUT";
     public static final String ACTION_OPEN_TORRENT_DETAILS = "org.proninyaroslav.libretorrent.ACTION_OPEN_TORRENT_DETAILS";
     public static final String KEY_TORRENT_ID = "torrent_id";
 

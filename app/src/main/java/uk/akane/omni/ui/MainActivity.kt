@@ -8,6 +8,7 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.commit
 import uk.akane.omni.R
 import uk.akane.omni.logic.enableEdgeToEdgeProperly
+import uk.akane.omni.ui.fragments.CompassFragment
 import uk.akane.omni.ui.fragments.FlashlightFragment
 import uk.akane.omni.ui.fragments.LevelFragment
 import uk.akane.omni.ui.fragments.RulerFragment
@@ -27,29 +28,32 @@ class MainActivity : AppCompatActivity() {
             // Restored fragments do not report back; do not hold the splash screen for them.
             postComplete()
         } else {
-            val tool = when (intent.getIntExtra("targetFragment", 0)) {
-                1 -> LevelFragment()
-                2 -> RulerFragment()
-                3 -> FlashlightFragment()
-                else -> null
+            // No back stack entry, so Back returns to the Arsenal home screen.
+            val target = intent.getIntExtra("targetFragment", 0)
+            supportFragmentManager.commit {
+                replace(
+                    R.id.container,
+                    when (target) {
+                        1 -> LevelFragment()
+                        2 -> RulerFragment()
+                        3 -> FlashlightFragment()
+                        else -> CompassFragment()
+                    },
+                )
             }
-            if (tool != null) {
-                // No back stack entry, so Back returns to the Arsenal home screen.
-                supportFragmentManager.commit { replace(R.id.container, tool) }
-                postComplete()
-            }
+            // The compass lets go of the splash screen at its first reading.
+            if (target in 1..3) postComplete()
         }
     }
 
-    fun postComplete() = run { ready = true }
+    fun postComplete() {
+        ready = true
+    }
 
-    fun isInflationStarted() = ready
-
-    fun startFragment(frag: Fragment, args: (Bundle.() -> Unit)? = null) {
+    fun startFragment(frag: Fragment) {
         supportFragmentManager.commit {
             addToBackStack(System.currentTimeMillis().toString())
-            hide(supportFragmentManager.fragments.last())
-            replace(R.id.container, frag.apply { args?.let { arguments = Bundle().apply(it) } })
+            replace(R.id.container, frag)
         }
     }
 

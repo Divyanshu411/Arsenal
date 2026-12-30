@@ -14,12 +14,9 @@
  */
 package org.fairscan.app.ui.components
 
-import android.content.Context
-import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalResources
 import org.fairscan.app.R
-import java.util.Date
 
 @Composable
 fun pageCountText(quantity: Int): String {

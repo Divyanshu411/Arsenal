@@ -1,7 +1,6 @@
 package app.arsenal.password
 
 import app.arsenal.design.R as DesignR
-import uk.akane.omni.R
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context

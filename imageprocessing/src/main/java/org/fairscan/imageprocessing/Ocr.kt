@@ -30,29 +30,3 @@ data class ImageRect(
     val width get() = right - left
     val height get() = bottom - top
 }
-
-data class PdfRect(
-    val x: Float, // in points, from left side
-    val y: Float, // in points, from bottom side (PDF convention)
-    val width: Float,
-    val height: Float
-)
-
-class OcrCoordinateConverter(
-    private val imageWidth: Int,
-    private val imageHeight: Int,
-    private val pageWidth: Float,   // in PDF points
-    private val pageHeight: Float   // in PDF points
-) {
-    fun convert(rect: ImageRect): PdfRect {
-        val scaleX = pageWidth / imageWidth
-        val scaleY = pageHeight / imageHeight
-
-        val x = rect.left * scaleX
-        val y = pageHeight - (rect.bottom * scaleY)  // Y axis is inverted
-        val width = rect.width * scaleX
-        val height = rect.height * scaleY
-
-        return PdfRect(x, y, width, height)
-    }
-}

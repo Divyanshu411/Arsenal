@@ -26,7 +26,6 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 
 import org.apache.commons.io.IOUtils;
-import org.libtorrent4j.AddTorrentParams;
 import org.libtorrent4j.TorrentInfo;
 import org.libtorrent4j.swig.add_torrent_params;
 import org.libtorrent4j.swig.error_code;

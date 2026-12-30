@@ -50,29 +50,9 @@
         app:icon="@drawable/ic_straighten"
         app:iconSize="28dp"
         app:iconGravity="textStart"
-        app:layout_constraintEnd_toStartOf="@id/barometer_btn"
+        app:layout_constraintEnd_toStartOf="@id/ruler_btn"
         app:layout_constraintTop_toBottomOf="@id/drag_handler"
         app:layout_constraintStart_toEndOf="@id/compass_btn"
-        />
-
-    <com.google.android.material.button.MaterialButton
-        style="@style/Widget.Arsenal.ToolButton"
-        android:id="@+id/barometer_btn"
-        android:layout_width="56dp"
-        android:layout_height="56dp"
-        android:insetLeft="0dp"
-        android:insetTop="0dp"
-        android:insetRight="0dp"
-        android:insetBottom="0dp"
-        android:checkable="true"
-        app:iconPadding="0dp"
-        app:icon="@drawable/ic_barometer"
-        android:visibility="gone"
-        app:iconSize="28dp"
-        app:iconGravity="textStart"
-        app:layout_constraintTop_toBottomOf="@id/drag_handler"
-        app:layout_constraintStart_toEndOf="@id/spirit_leveler_btn"
-        app:layout_constraintEnd_toStartOf="@id/ruler_btn"
         />
 
     <com.google.android.material.button.MaterialButton
@@ -90,7 +70,7 @@
         app:iconSize="28dp"
         app:iconGravity="textStart"
         app:layout_constraintTop_toBottomOf="@id/drag_handler"
-        app:layout_constraintStart_toEndOf="@id/barometer_btn"
+        app:layout_constraintStart_toEndOf="@id/spirit_leveler_btn"
         app:layout_constraintEnd_toStartOf="@id/flashlight_btn"
         />
 

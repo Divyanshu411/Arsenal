@@ -1,7 +1,6 @@
 package app.arsenal.reminders.ui
 
 import app.arsenal.design.R as DesignR
-import uk.akane.omni.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow

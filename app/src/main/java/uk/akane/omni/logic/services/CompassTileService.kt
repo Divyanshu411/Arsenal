@@ -15,13 +15,11 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import android.util.Log
-import android.view.Surface
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.app.NotificationCompat
-import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import uk.akane.omni.R
+import uk.akane.omni.logic.remappedToDisplay
 import kotlin.math.absoluteValue
 
 class CompassTileService : TileService(), SensorEventListener {
@@ -59,7 +57,6 @@ class CompassTileService : TileService(), SensorEventListener {
 
     override fun onClick() {
         super.onClick()
-        Log.d("TAG", "onClick")
         qsTile.state = when (qsTile.state) {
             Tile.STATE_ACTIVE -> Tile.STATE_INACTIVE
             Tile.STATE_INACTIVE -> Tile.STATE_ACTIVE
@@ -73,7 +70,6 @@ class CompassTileService : TileService(), SensorEventListener {
 
     override fun onStartListening() {
         super.onStartListening()
-        Log.d("TAG", "START LISTENING")
         if (qsTile.state == Tile.STATE_ACTIVE) {
             startForeground(
                 NOTIFICATION_ID,
@@ -85,7 +81,7 @@ class CompassTileService : TileService(), SensorEventListener {
             sensorManager?.registerListener(
                 this,
                 rotationVectorSensor,
-                SensorManager.SENSOR_DELAY_FASTEST
+                SensorManager.SENSOR_DELAY_UI
             )
         }
     }
@@ -96,7 +92,6 @@ class CompassTileService : TileService(), SensorEventListener {
             sensorManager?.unregisterListener(this)
             stopForeground(STOP_FOREGROUND_REMOVE)
         }
-        Log.d("TAG", "STOP LISTENING")
     }
 
     override fun onSensorChanged(event: SensorEvent) {
@@ -111,8 +106,7 @@ class CompassTileService : TileService(), SensorEventListener {
         val rotationMatrix = FloatArray(9)
         SensorManager.getRotationMatrixFromVector(rotationMatrix, rotationVector)
 
-        val displayRotation = ContextCompat.getDisplayOrDefault(baseContext).rotation
-        val remappedRotationMatrix = remapRotationMatrix(rotationMatrix, displayRotation)
+        val remappedRotationMatrix = rotationMatrix.remappedToDisplay(baseContext)
 
         val orientationInRadians = FloatArray(3)
         SensorManager.getOrientation(remappedRotationMatrix, orientationInRadians)
@@ -131,19 +125,6 @@ class CompassTileService : TileService(), SensorEventListener {
         qsTile.icon = Icon.createWithBitmap(iconBitmap)
 
         qsTile.updateTile()
-    }
-
-    private fun remapRotationMatrix(rotationMatrix: FloatArray, displayRotation: Int): FloatArray {
-        val (newX, newY) = when (displayRotation) {
-            Surface.ROTATION_90 -> Pair(SensorManager.AXIS_Y, SensorManager.AXIS_MINUS_X)
-            Surface.ROTATION_180 -> Pair(SensorManager.AXIS_MINUS_X, SensorManager.AXIS_MINUS_Y)
-            Surface.ROTATION_270 -> Pair(SensorManager.AXIS_MINUS_Y, SensorManager.AXIS_X)
-            else -> Pair(SensorManager.AXIS_X, SensorManager.AXIS_Y)
-        }
-
-        val remappedRotationMatrix = FloatArray(9)
-        SensorManager.remapCoordinateSystem(rotationMatrix, newX, newY, remappedRotationMatrix)
-        return remappedRotationMatrix
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit

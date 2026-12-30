@@ -3,7 +3,6 @@ package app.arsenal.reminders.ui
 import app.arsenal.design.R as DesignR
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import uk.akane.omni.R
 import android.app.NotificationManager
 import android.content.Context
 import android.net.Uri

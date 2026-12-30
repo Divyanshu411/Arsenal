@@ -39,33 +39,13 @@ public interface SettingsRepository
      * Appearance settings
      */
 
-    String notifySound();
-
-    void notifySound(String val);
-
     boolean torrentFinishNotify();
 
     void torrentFinishNotify(boolean val);
 
-    boolean playSoundNotify();
-
-    void playSoundNotify(boolean val);
-
-    boolean ledIndicatorNotify();
-
-    void ledIndicatorNotify(boolean val);
-
-    boolean vibrationNotify();
-
-    void vibrationNotify(boolean val);
-
     PrefTheme theme();
 
     void theme(PrefTheme val);
-
-    String locale();
-
-    void locale(String val);
 
     boolean dynamicColors();
 
@@ -74,10 +54,6 @@ public interface SettingsRepository
     boolean blackBackgrounds();
 
     void blackBackgrounds(boolean val);
-
-    int ledIndicatorColorNotify();
-
-    void ledIndicatorColorNotify(int val);
 
     String foregroundNotifyStatusFilter();
 

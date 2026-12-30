@@ -97,7 +97,6 @@ dependencies {
     implementation(libs.androidx.documentfile)
     implementation(libs.litert)
     implementation(libs.litert.support)
-    implementation(libs.litert.metadata)
     implementation(libs.opencv)
     implementation(libs.pdfbox) {
         // To reduce APK size

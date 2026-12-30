@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.hardware.SensorManager
 import androidx.core.graphics.Insets
+import android.view.Surface
 import android.view.View
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -16,8 +17,13 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.AppBarLayout
-import com.google.android.material.appbar.CollapsingToolbarLayout
+
+private const val FADE_MS = 300L
+
+/** Between sensor readings, in microseconds: one for each frame of a 120 Hz screen. */
+const val SENSOR_PERIOD_US = 8_333
 
 @Suppress("NOTHING_TO_INLINE")
 inline fun Context.doIHavePermission(perm: String) =
@@ -34,131 +40,81 @@ fun ComponentActivity.enableEdgeToEdgeProperly() {
 	enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
 }
 
-fun View.fadOutAnimation(
-	duration: Long = 300,
-	visibility: Int = View.INVISIBLE,
-	interpolator: TimeInterpolator,
-	completion: (() -> Unit)? = null
-) {
+fun View.fadOutAnimation(interpolator: TimeInterpolator, completion: () -> Unit = {}) {
 	animate()
 		.alpha(0f)
-		.setDuration(duration)
+		.setDuration(FADE_MS)
 		.setInterpolator(interpolator)
 		.withEndAction {
-			this.visibility = visibility
-			completion?.let {
-				it()
-			}
+			visibility = View.INVISIBLE
+			completion()
 		}
 }
 
-fun View.fadInAnimation(
-	duration: Long = 300,
-	completion: (() -> Unit)? = null,
-	interpolator: TimeInterpolator
-) {
+fun View.fadInAnimation(interpolator: TimeInterpolator, completion: () -> Unit = {}) {
 	alpha = 0f
 	visibility = View.VISIBLE
 	animate()
 		.alpha(1f)
-		.setDuration(duration)
+		.setDuration(FADE_MS)
 		.setInterpolator(interpolator)
-		.withEndAction {
-			completion?.let {
-				it()
-			}
-		}
+		.withEndAction(completion)
 }
 
 fun TextView.setTextAnimation(
-	text: CharSequence?,
-	duration: Long = 300,
-	completion: (() -> Unit)? = null,
-	skipAnimation: Boolean = false,
+	text: CharSequence,
 	fadeInInterpolator: TimeInterpolator,
 	fadeOutInterpolator: TimeInterpolator
 ) {
-	if (skipAnimation) {
+	if (this.text == text) return
+	fadOutAnimation(fadeOutInterpolator) {
 		this.text = text
-		completion?.let { it() }
-	} else if (this.text != text) {
-		fadOutAnimation(duration, View.INVISIBLE, fadeOutInterpolator) {
-			this.text = text
-			fadInAnimation(duration, interpolator = fadeInInterpolator, completion = {
-				completion?.let {
-					it()
-				}
-			})
-		}
-	} else {
-		completion?.let { it() }
+		fadInAnimation(fadeInInterpolator)
 	}
 }
 
-fun SensorManager.checkSensorAvailability(sensorType: Int): Boolean {
-	return getDefaultSensor(sensorType) != null
+fun SensorManager.checkSensorAvailability(sensorType: Int): Boolean =
+	getDefaultSensor(sensorType) != null
+
+/** A rotation matrix turned to match how the screen is held. */
+fun FloatArray.remappedToDisplay(context: Context): FloatArray {
+	val (newX, newY) = when (ContextCompat.getDisplayOrDefault(context).rotation) {
+		Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
+		Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
+		Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
+		else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
+	}
+	return FloatArray(size).also { SensorManager.remapCoordinateSystem(this, newX, newY, it) }
 }
 
-fun View.enableEdgeToEdgePaddingListener(ime: Boolean = false, top: Boolean = false,
-										 extra: ((Insets) -> Unit)? = null) {
-	if (fitsSystemWindows) throw IllegalArgumentException("must have fitsSystemWindows disabled")
-	if (this is AppBarLayout) {
-		if (ime) throw IllegalArgumentException("AppBarLayout must have ime flag disabled")
-		// AppBarLayout fitsSystemWindows does not handle left/right for a good reason, it has
-		// to be applied to children to look good; we rewrite fitsSystemWindows in a way mostly specific
-		// to Gramophone to support shortEdges displayCutout
-		val collapsingToolbarLayout = children.find { it is CollapsingToolbarLayout } as CollapsingToolbarLayout?
-		collapsingToolbarLayout?.let {
-			// The CollapsingToolbarLayout mustn't consume insets, we handle padding here anyway
-			ViewCompat.setOnApplyWindowInsetsListener(it) { _, insets -> insets }
-		}
-		val expandedTitleMarginStart = collapsingToolbarLayout?.expandedTitleMarginStart
-		val expandedTitleMarginEnd = collapsingToolbarLayout?.expandedTitleMarginEnd
-		ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
-			val cutoutAndBars = insets.getInsets(
-				WindowInsetsCompat.Type.systemBars()
-						or WindowInsetsCompat.Type.displayCutout()
-			)
-			(v as AppBarLayout).children.forEach {
-				if (it is CollapsingToolbarLayout) {
-					val es = expandedTitleMarginStart!! + if (it.layoutDirection
-						== View.LAYOUT_DIRECTION_LTR) cutoutAndBars.left else cutoutAndBars.right
-					if (es != it.expandedTitleMarginStart) it.expandedTitleMarginStart = es
-					val ee = expandedTitleMarginEnd!! + if (it.layoutDirection
-						== View.LAYOUT_DIRECTION_RTL) cutoutAndBars.left else cutoutAndBars.right
-					if (ee != it.expandedTitleMarginEnd) it.expandedTitleMarginEnd = ee
-				}
-				it.setPadding(cutoutAndBars.left, 0, cutoutAndBars.right, 0)
-			}
-			v.setPadding(0, cutoutAndBars.top, 0, 0)
-			val i = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars()
-					or WindowInsetsCompat.Type.displayCutout())
-			extra?.invoke(cutoutAndBars)
-			return@setOnApplyWindowInsetsListener WindowInsetsCompat.Builder(insets)
-				.setInsets(WindowInsetsCompat.Type.systemBars()
-						or WindowInsetsCompat.Type.displayCutout(), Insets.of(cutoutAndBars.left, 0, cutoutAndBars.right, cutoutAndBars.bottom))
-				.setInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars()
-						or WindowInsetsCompat.Type.displayCutout(), Insets.of(i.left, 0, i.right, i.bottom))
-				.build()
-		}
-	} else {
-		val pl = paddingLeft
-		val pt = paddingTop
-		val pr = paddingRight
-		val pb = paddingBottom
-		ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
-			val mask = WindowInsetsCompat.Type.systemBars() or
-					WindowInsetsCompat.Type.displayCutout() or
-					if (ime) WindowInsetsCompat.Type.ime() else 0
-			val i = insets.getInsets(mask)
-			v.setPadding(pl + i.left, pt + (if (top) i.top else 0), pr + i.right,
-				pb + i.bottom)
-			extra?.invoke(i)
-			return@setOnApplyWindowInsetsListener WindowInsetsCompat.Builder(insets)
-				.setInsets(mask, Insets.NONE)
-				.setInsetsIgnoringVisibility(mask, Insets.NONE)
-				.build()
-		}
+private val barsAndCutout = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+
+/** Keeps the bar below the status bar, and passes on the other insets. */
+fun AppBarLayout.padForSystemBars() {
+	ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+		val bars = insets.getInsets(barsAndCutout)
+		val hidden = insets.getInsetsIgnoringVisibility(barsAndCutout)
+		children.forEach { it.setPadding(bars.left, 0, bars.right, 0) }
+		setPadding(0, bars.top, 0, 0)
+		WindowInsetsCompat.Builder(insets)
+			.setInsets(barsAndCutout, Insets.of(bars.left, 0, bars.right, bars.bottom))
+			.setInsetsIgnoringVisibility(barsAndCutout, Insets.of(hidden.left, 0, hidden.right, hidden.bottom))
+			.build()
+	}
+}
+
+/** Keeps the end of a scrolling list clear of the navigation bar. */
+fun RecyclerView.padForSystemBars() {
+	val left = paddingLeft
+	val right = paddingRight
+	val bottom = paddingBottom
+	ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+		val bars = insets.getInsets(barsAndCutout)
+		setPadding(left + bars.left, paddingTop, right + bars.right, bottom + bars.bottom)
+		WindowInsetsCompat.Builder(insets)
+			.setInsets(barsAndCutout, Insets.NONE)
+			.setInsetsIgnoringVisibility(barsAndCutout, Insets.NONE)
+			.build()
 	}
 }
 

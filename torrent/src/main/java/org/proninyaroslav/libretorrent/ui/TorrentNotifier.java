@@ -31,7 +31,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Build;
 
 import androidx.annotation.NonNull;
@@ -79,9 +78,6 @@ public class TorrentNotifier {
     }
 
     public void makeNotifyChans() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
-            return;
-
         NotificationChannel defaultChan = new NotificationChannel(
                 DEFAULT_NOTIFY_CHAN_ID,
                 appContext.getString(R.string.def),
@@ -225,8 +221,6 @@ public class TorrentNotifier {
 
         builder.setCategory(Notification.CATEGORY_STATUS);
 
-        applyLegacyNotifySettings(builder);
-
         Intent openIntent = new Intent(appContext, MainActivity.class);
         openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         openIntent.setAction(MainActivity.ACTION_OPEN_TORRENT_DETAILS);
@@ -264,31 +258,5 @@ public class TorrentNotifier {
                 .setContentIntent(requestPendingIntent);
 
         notifyManager.notify(EXACT_ALARM_PERMISSION_NOTIFICATION_ID, builder.build());
-    }
-
-    /*
-     * Starting with the version of Android 8.0,
-     * setting notifications from the app preferences isn't working,
-     * you can change them only in the settings of Android 8.0
-     */
-
-    private void applyLegacyNotifySettings(NotificationCompat.Builder builder) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-            return;
-
-        SettingsRepository pref = RepositoryHelper.getSettingsRepository(appContext);
-
-        if (pref.playSoundNotify()) {
-            Uri sound = Uri.parse(pref.notifySound());
-            builder.setSound(sound);
-        }
-
-        if (pref.vibrationNotify())
-            builder.setVibrate(new long[]{1000}); /* ms */
-
-        if (pref.ledIndicatorNotify()) {
-            int color = pref.ledIndicatorColorNotify();
-            builder.setLights(color, 1000, 1000); /* ms */
-        }
     }
 }

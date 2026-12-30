@@ -21,7 +21,6 @@ package org.proninyaroslav.libretorrent.ui.home.model;
 
 import androidx.annotation.NonNull;
 
-import org.proninyaroslav.libretorrent.core.model.data.TorrentInfo;
 import org.proninyaroslav.libretorrent.ui.home.TorrentListItem;
 
 import java.util.List;

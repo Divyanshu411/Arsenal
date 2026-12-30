@@ -21,12 +21,10 @@ package org.proninyaroslav.libretorrent.core.settings;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.media.RingtoneManager;
 import android.text.TextUtils;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
 
 import com.squareup.moshi.Moshi;
@@ -49,18 +47,9 @@ public class SettingsRepositoryImpl implements SettingsRepository {
 
     private static class Default {
         /* Appearance settings */
-        static final String notifySound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION).toString();
         static final boolean torrentFinishNotify = true;
-        static final boolean playSoundNotify = true;
-        static final boolean ledIndicatorNotify = true;
-        static final boolean vibrationNotify = true;
         static final PrefTheme theme = new PrefTheme.System();
-        static final String locale = "system";
         static final boolean dynamicColors = true;
-
-        static int ledIndicatorColorNotify(@NonNull Context context) {
-            return ContextCompat.getColor(context, R.color.branding_color);
-        }
 
         static String foregroundNotifyStatusFilter(@NonNull Context context) {
             return context.getString(R.string.pref_foreground_notify_status_downloading_value);
@@ -299,20 +288,6 @@ public class SettingsRepositoryImpl implements SettingsRepository {
         return settings;
     }
 
-
-    @Override
-    public String notifySound() {
-        return pref.getString(appContext.getString(R.string.pref_key_notify_sound),
-                Default.notifySound);
-    }
-
-    @Override
-    public void notifySound(String val) {
-        pref.edit()
-                .putString(appContext.getString(R.string.pref_key_notify_sound), val)
-                .apply();
-    }
-
     @Override
     public boolean torrentFinishNotify() {
         return pref.getBoolean(appContext.getString(R.string.pref_key_torrent_finish_notify),
@@ -323,45 +298,6 @@ public class SettingsRepositoryImpl implements SettingsRepository {
     public void torrentFinishNotify(boolean val) {
         pref.edit()
                 .putBoolean(appContext.getString(R.string.pref_key_torrent_finish_notify), val)
-                .apply();
-    }
-
-    @Override
-    public boolean playSoundNotify() {
-        return pref.getBoolean(appContext.getString(R.string.pref_key_play_sound_notify),
-                Default.playSoundNotify);
-    }
-
-    @Override
-    public void playSoundNotify(boolean val) {
-        pref.edit()
-                .putBoolean(appContext.getString(R.string.pref_key_play_sound_notify), val)
-                .apply();
-    }
-
-    @Override
-    public boolean ledIndicatorNotify() {
-        return pref.getBoolean(appContext.getString(R.string.pref_key_led_indicator_notify),
-                Default.ledIndicatorNotify);
-    }
-
-    @Override
-    public void ledIndicatorNotify(boolean val) {
-        pref.edit()
-                .putBoolean(appContext.getString(R.string.pref_key_led_indicator_notify), val)
-                .apply();
-    }
-
-    @Override
-    public boolean vibrationNotify() {
-        return pref.getBoolean(appContext.getString(R.string.pref_key_vibration_notify),
-                Default.vibrationNotify);
-    }
-
-    @Override
-    public void vibrationNotify(boolean val) {
-        pref.edit()
-                .putBoolean(appContext.getString(R.string.pref_key_vibration_notify), val)
                 .apply();
     }
 
@@ -389,19 +325,6 @@ public class SettingsRepositoryImpl implements SettingsRepository {
     }
 
     @Override
-    public String locale() {
-        return pref.getString(appContext.getString(R.string.pref_key_locale),
-                Default.locale);
-    }
-
-    @Override
-    public void locale(String val) {
-        pref.edit()
-                .putString(appContext.getString(R.string.pref_key_locale), val)
-                .apply();
-    }
-
-    @Override
     public boolean dynamicColors() {
         return pref.getBoolean(appContext.getString(R.string.pref_key_theme_dynamic_colors),
                 Default.dynamicColors);
@@ -424,19 +347,6 @@ public class SettingsRepositoryImpl implements SettingsRepository {
     public void blackBackgrounds(boolean val) {
         pref.edit()
                 .putBoolean(appContext.getString(R.string.pref_key_theme_black_backgrounds), val)
-                .apply();
-    }
-
-    @Override
-    public int ledIndicatorColorNotify() {
-        return pref.getInt(appContext.getString(R.string.pref_key_led_indicator_color_notify),
-                Default.ledIndicatorColorNotify(appContext));
-    }
-
-    @Override
-    public void ledIndicatorColorNotify(int val) {
-        pref.edit()
-                .putInt(appContext.getString(R.string.pref_key_led_indicator_color_notify), val)
                 .apply();
     }
 

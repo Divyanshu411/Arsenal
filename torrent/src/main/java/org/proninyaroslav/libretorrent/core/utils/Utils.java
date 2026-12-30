@@ -39,7 +39,6 @@ import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
@@ -64,10 +63,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.divider.MaterialDividerItemDecoration;
 import com.google.android.material.motion.MotionUtils;
 
-import org.apache.commons.io.IOUtils;
 import org.libtorrent4j.FileStorage;
 import org.proninyaroslav.libretorrent.R;
-import org.proninyaroslav.libretorrent.core.HttpConnection;
 import org.proninyaroslav.libretorrent.core.RepositoryHelper;
 import org.proninyaroslav.libretorrent.core.exception.FetchLinkException;
 import org.proninyaroslav.libretorrent.core.filter.TorrentFilter;
@@ -299,15 +296,6 @@ public class Utils {
         return clipboardText;
     }
 
-    public static void reportError(@Nullable Throwable error,
-                                   @Nullable String comment
-    ) {
-        if (comment != null) {
-        }
-
-        Log.e(TAG, "Error report", error);
-    }
-
     public static int dpToPx(@NonNull Context context, float dp) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP,
                 dp,
@@ -366,13 +354,9 @@ public class Utils {
      */
 
     public static void startServiceBackground(@NonNull Context context, @NonNull Intent i) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            // Postpone the service start until the main thread is free to avoid ANR
-            new Handler(Looper.getMainLooper())
-                    .post(() -> context.startForegroundService(i));
-        } else {
-            context.startService(i);
-        }
+        // Postpone the service start until the main thread is free to avoid ANR
+        new Handler(Looper.getMainLooper())
+                .post(() -> context.startForegroundService(i));
     }
 
     public static void enableBootReceiver(@NonNull Context context, boolean enable) {
@@ -1013,17 +997,5 @@ public class Utils {
     public static boolean matchFeedFilePath(@NonNull String path) {
         var pattern = Pattern.compile(FEED_FILE_PATH_PATTERN, Pattern.CASE_INSENSITIVE);
         return pattern.matcher(path).matches();
-    }
-
-    public static void restartApp(@NonNull Context context) {
-        var packageManager = context.getPackageManager();
-        var intent = packageManager.getLaunchIntentForPackage(context.getPackageName());
-        var componentName = intent.getComponent();
-        var mainIntent = Intent.makeRestartActivityTask(componentName);
-        // Required for API 34 and later
-        // Ref: https://developer.android.com/about/versions/14/behavior-changes-14#safer-intents
-        mainIntent.setPackage(context.getPackageName());
-        context.startActivity(mainIntent);
-        Runtime.getRuntime().exit(0);
     }
 }
