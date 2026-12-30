@@ -35,7 +35,6 @@ android {
             "\"${findProperty("updateUrl") ?: "https://api.github.com/repos/Divyanshu411/Arsenal/releases/latest"}\"",
         )
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -100,6 +99,8 @@ dependencies {
     implementation(libs.material)
     implementation(libs.androidx.activity)
     implementation(libs.androidx.constraintlayout)
+    // The 1.5.0 that Material brings leaves a closed page on the screen after Back.
+    implementation("androidx.transition:transition:1.7.2")
     implementation(libs.androidx.preference.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(platform(libs.androidx.compose.bom))
@@ -112,7 +113,5 @@ dependencies {
     implementation(project(":scanner"))
     implementation(project(":torrent"))
     testImplementation(libs.junit)
-    androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.espresso.core)
 
 }

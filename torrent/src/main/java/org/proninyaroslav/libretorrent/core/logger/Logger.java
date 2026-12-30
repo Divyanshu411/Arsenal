@@ -295,24 +295,6 @@ public class Logger {
         }
     }
 
-    @Nullable
-    public LogEntry getEntry(int pos) {
-        logLock.lock();
-
-        try {
-            FixedRingBuffer<LogEntry> outputBuf = lazyGetOutputBuf();
-            swapBuffers();
-
-            if (pos < 0 || pos >= outputBuf.size())
-                throw new IllegalArgumentException("Invalid position = " + pos);
-
-            return outputBuf.get(pos);
-
-        } finally {
-            logLock.unlock();
-        }
-    }
-
     private LogEntry applyFilters(LogEntry entry) {
         var isApplied = filters.isEmpty() || filters.values().stream()
                 .map((filter) -> filter.apply(entry))

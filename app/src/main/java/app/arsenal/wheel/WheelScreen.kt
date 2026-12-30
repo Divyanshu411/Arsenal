@@ -9,7 +9,6 @@ import androidx.compose.ui.text.style.TextAlign
 import app.arsenal.design.R as DesignR
 import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.Icon
-import uk.akane.omni.R
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing

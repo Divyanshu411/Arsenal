@@ -6,7 +6,6 @@ import app.arsenal.reminders.restore
 import app.arsenal.reminders.finish
 import app.arsenal.reminders.edit
 import androidx.compose.ui.platform.LocalContext
-import uk.akane.omni.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow

@@ -72,11 +72,6 @@ public class FixedRingBuffer<E> implements Iterable<E>
             return tail - head;
     }
 
-    public int getAllocatedSize()
-    {
-        return elements.length;
-    }
-
     public void add(@NonNull Iterable<E> list)
     {
         for (E e : list)
@@ -169,11 +164,6 @@ public class FixedRingBuffer<E> implements Iterable<E>
     public boolean isEmpty()
     {
         return size() == 0;
-    }
-
-    public boolean isFull()
-    {
-        return size() == capacity;
     }
 
     public boolean contains(E element)

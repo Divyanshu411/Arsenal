@@ -31,14 +31,11 @@
     <string name="refresh">Refresh</string>
     <string name="edit">Edit</string>
     <string name="lt_menu">Menu</string>
-    <string name="open_navigation_drawer">Open navigation drawer</string>
-    <string name="close_navigation_drawer">Close navigation drawer</string>
     <string name="file">File</string>
     <string name="folder">Folder</string>
     <string name="finished">Finished</string>
     <string name="pause_all">Pause all</string>
     <string name="resume_all">Resume all</string>
-    <string name="all">All</string>
     <string name="details">Details</string>
     <string name="stats">Stats</string>
     <string name="filters">Filters</string>
@@ -67,10 +64,8 @@
     <string name="ip_filter_add_success">IP filter added</string>
     <string name="proxy_settings_applied">Using the new proxy server settings.</string>
     <string name="proxy_settings_apply_after_reboot">Restart the app to use the new proxy settings.</string>
-    <string name="theme_settings_apply_after_reboot">Restart the app to use the new theme.</string>
     <string name="apply_settings_after_reboot">Changes will be applied after restarting the app.</string>
     <string name="lt_about">About</string>
-    <string name="error_open_torrent">Unable to open torrent</string>
     <!-- Navigation drawer -->
     <string name="session_stats_dht_nodes">DHT nodes: %1$d</string>
     <!-- total download/upload • download/upload speed -->
@@ -90,7 +85,6 @@
     <string name="drawer_sorting_progress">Progress</string>
     <string name="drawer_sorting_ETA">ETA</string>
     <string name="drawer_sorting_peers">Popularity</string>
-    <string name="drawer_sorting_no_sorting">No sorting</string>
     <!-- Date added -->
     <string name="drawer_date_added">Date added</string>
     <string name="drawer_date_added_today">Today</string>
@@ -170,7 +164,6 @@
     <string name="error_decode_torrent">Could not decode .torrent file. Maybe it is damaged or in the wrong format?</string>
     <string name="error_io_torrent">Could not read the .torrent file</string>
     <string name="error_fetch_link">Could not fetch data from the link</string>
-    <string name="error_fetch_torrent_metadata">Could not fetch metadata</string>
     <string name="error_invalid_link_or_path">Invalid link or torrent path</string>
     <string name="error_add_torrent">Could not add the torrent</string>
     <string name="error_file_not_found_add_torrent">Could not add the torrent. Maybe the .torrent file moved, or got deleted?</string>
@@ -193,7 +186,6 @@
     <string name="torrent_name">Name</string>
     <string name="upload_torrent_into">Upload into…</string>
     <string name="torrent_size">Size</string>
-    <string name="torrent_file_count">File count</string>
     <string name="torrent_hash_sum">Checksum</string>
     <string name="torrent_comment">Comment</string>
     <string name="torrent_create_date">Created</string>
@@ -220,7 +212,6 @@
     <string name="replace_file">Replace file</string>
     <string name="parent_folder">Parent folder</string>
     <!-- Error dialog -->
-    <string name="report">Report</string>
     <string name="more_details">More details</string>
     <!-- Detail torrent dialog -->
     <!-- priority • downloaded/total • percent • availability -->
@@ -294,10 +285,8 @@
     <string name="tracker_list_empty">No trackers</string>
     <string name="edit_torrent_name">Edit torrent name</string>
     <!-- Send text to clipboard -->
-    <string name="send_text_to_clipboard">Copy</string>
     <string name="text_copied_to_clipboard">Copied to clipboard</string>
     <!-- Error report -->
-    <string name="app_error_occurred">An app error occurred. You can report it to the developers.</string>
     <string name="error_comment_prompt">Add extra info and comments here:</string>
     <!-- Feeds -->
     <string name="feed">RSS</string>
@@ -331,7 +320,6 @@
     <string name="feed_item_open_article_url">Open article</string>
     <string name="feeds_backup_selection_dialog_title">Select backup file</string>
     <string name="error_import_invalid_format">Invalid format</string>
-    <string name="feed_do_not_download_immediately">Do not download immediately</string>
     <string name="feed_download_immediately">Download immediately</string>
     <string name="feed_item_url_not_found">URL not found</string>
     <!-- Create torrent dialog -->
@@ -423,7 +411,6 @@
     <string name="pref_max_upload_speed_title">Max. ⬆ speed</string>
     <string name="pref_max_connections_title">Max. number of connections</string>
     <string name="pref_max_connections_summary">(Min. 2 connections.)</string>
-    <string name="pref_torrent_queueing_category">Torrent queueing</string>
     <string name="pref_max_active_uploads_title">Max. number of active uploads</string>
     <string name="pref_max_active_downloads_title">Max. number of active downloads</string>
     <string name="pref_max_active_torrents_title">Max. number of active torrents</string>
@@ -437,9 +424,6 @@
     <!-- Appearance settings -->
     <string name="pref_theme_category">Theme settings</string>
     <string name="pref_theme_title">Theme</string>
-    <string name="pref_locale_title">Language</string>
-    <string name="pref_locale_summary">Change app language</string>
-    <string name="pref_locale_system_default">System default</string>
     <string name="pref_theme_dynamic_colors_title">Dynamic colors</string>
     <string name="pref_theme_dynamic_colors_summary">Theme colors are adjusted based on your system settings, wallpapers or selected color</string>
     <string name="pref_theme_black_backgrounds_summary">Use black backgrounds in dark theme</string>
@@ -447,16 +431,10 @@
     <!-- pref_theme_entries -->
     <string name="pref_theme_entries_0">Light</string>
     <string name="pref_theme_entries_1">Dark</string>
-    <string name="pref_theme_entries_2">Black</string>
     <string name="pref_theme_entries_3">System</string>
     <string name="pref_notification_category">Notification settings</string>
     <string name="pref_torrent_finish_notify_title">Torrent finish notification</string>
     <string name="pref_torrent_finish_notify_summary">Show notification when a torrent is downloaded.</string>
-    <string name="pref_play_sound_notify_title">Play sound</string>
-    <string name="pref_notify_sound_title">Notification sound</string>
-    <string name="pref_led_indicator_notify_title">LED indicator</string>
-    <string name="pref_led_indicator_color_notify_title">LED indicator color</string>
-    <string name="pref_vibration_notify_title">Vibration</string>
     <string name="pref_foreground_notification_category">Foreground notification settings</string>
     <string name="pref_foreground_notify_status_filter">Status filter</string>
     <!-- pref_foreground_notify_status_filter_entries -->
@@ -524,7 +502,6 @@
     <string name="pref_port_range_start_title">Start</string>
     <string name="pref_port_range_end_title">End</string>
     <string name="pref_encryption_category">Encryption</string>
-    <string name="pref_enc_mode_title">Mode</string>
     <!-- pref_enc_mode_entries -->
     <string name="pref_enc_mode_entries_0">Prefer</string>
     <string name="pref_enc_mode_entries_1">Require</string>

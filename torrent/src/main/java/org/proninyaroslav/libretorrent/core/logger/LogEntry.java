@@ -63,11 +63,6 @@ public class LogEntry
         return msg;
     }
 
-    public long getTimeStamp()
-    {
-        return timeStamp;
-    }
-
     public String getTimeStampAsString()
     {
         return timeStampFormatter.format(this.timeStamp);

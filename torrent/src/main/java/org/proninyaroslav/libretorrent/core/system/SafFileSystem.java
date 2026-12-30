@@ -102,21 +102,7 @@ public class SafFileSystem {
         /*
          * Returns string path in the following format:
          *     'saf_root(`safRoot`);`relativePath (optional)`'
-         * or null if the path is invalid
          */
-
-        public static FakePath deserialize(@NonNull String fakePath) {
-            int openTagIdx = fakePath.lastIndexOf(SAF_ROOT_TAG_OPEN);
-            int closeTagIdx = fakePath.lastIndexOf(SAF_ROOT_TAG_CLOSE);
-            if (openTagIdx < 0 || closeTagIdx < 0 || closeTagIdx <= openTagIdx)
-                return null;
-
-            String safRootStr = fakePath.substring(openTagIdx + SAF_ROOT_TAG_OPEN.length(), closeTagIdx);
-            Uri safRoot = Uri.parse(SCHEME + safRootStr);
-            String relativePath = fakePath.substring(closeTagIdx + SAF_ROOT_TAG_CLOSE.length());
-
-            return new FakePath(safRoot, relativePath);
-        }
 
         private String serialize() {
             /* Remove 'content://' scheme */
@@ -129,10 +115,6 @@ public class SafFileSystem {
             return (TextUtils.isEmpty(relativePath) ?
                     new String[0] :
                     relativePath.split(File.separator));
-        }
-
-        public static boolean isFakePath(@NonNull String path) {
-            return path.startsWith("/" + SAF_ROOT_TAG_OPEN) || path.startsWith(SAF_ROOT_TAG_OPEN);
         }
 
         @NonNull

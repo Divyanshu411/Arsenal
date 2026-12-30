@@ -1,6 +1,7 @@
 package app.arsenal.wheel
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,6 +47,12 @@ private fun DrawScope.polar(degrees: Float, distance: Float): Offset {
     val a = Math.toRadians(degrees.toDouble())
     return Offset(center.x + distance * cos(a).toFloat(), center.y + distance * sin(a).toFloat())
 }
+
+/** How far the hard shadow falls, and how far the pointer stands above the rim. */
+private val DROP = 7.dp
+
+/** Room for the shadow on the right and the pointer on top. */
+private fun DrawScope.dialRadius() = (size.minDimension - DROP.toPx() * 2) / 2
 
 /** The width in dp a wheel is drawn at on the screen, which a small picture of it shrinks from. */
 private val FULL_SIZE = 360.dp
@@ -82,83 +90,85 @@ fun WheelDial(
     modifier: Modifier = Modifier,
 ) {
     val c = Arsenal.colors
-    // Room for every slice, so turning does not lay the names out again each frame.
     val measurer = rememberTextMeasurer(cacheSize = MAX_SLICES)
     val type = MaterialTheme.typography.labelLarge
 
-    Canvas(modifier) {
-        val drop = 7.dp.toPx()
-        val rim = 6.dp.toPx()
-        // Room for the shadow on the right and the pointer on top.
-        val radius = (size.minDimension - drop * 2) / 2
-        val disc = Rect(center, radius)
-
-        drawCircle(c.shadow, radius, center + Offset(drop, drop))
-        drawCircle(c.surface, radius)
-
-        val count = names.size
-        if (count >= MIN_OPTIONS) {
+    Box(modifier) {
+        Canvas(Modifier.fillMaxSize()) {
+            val radius = dialRadius()
+            drawCircle(c.shadow, radius, center + Offset(DROP.toPx(), DROP.toPx()))
+            drawCircle(c.surface, radius)
+        }
+        // Turned as a finished layer, so a spin draws nothing again.
+        Canvas(Modifier.fillMaxSize().graphicsLayer { rotationZ = rotation() }) {
+            val count = names.size
+            if (count < MIN_OPTIONS) return@Canvas
+            val radius = dialRadius()
             val slice = 360f / count
             val corner = Offset(center.x - radius, center.y - radius)
             val square = Size(radius * 2, radius * 2)
             val room = (radius * 0.64f).toInt().coerceAtLeast(1)
             val fontSize = ((slice * 0.45f).coerceIn(7f, 16f) * wheelTextScale(textSize)).sp
             val style = type.copy(color = c.onAccent, fontSize = fontSize, lineHeight = fontSize)
-            rotate(rotation()) {
-                fills.forEachIndexed { i, fill ->
-                    drawArc(fill, -90f + i * slice, slice, useCenter = true, topLeft = corner, size = square)
+            fills.forEachIndexed { i, fill ->
+                drawArc(fill, -90f + i * slice, slice, useCenter = true, topLeft = corner, size = square)
+            }
+            for (i in 0 until count) {
+                drawLine(c.onAccent, center, polar(-90f + i * slice, radius), strokeWidth = Arsenal.border.toPx())
+            }
+            names.forEachIndexed { i, name ->
+                val text = measurer.measure(
+                    name.uppercase(), style,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                    constraints = Constraints(maxWidth = room),
+                )
+                // Turned half round, so a name starts at the rim and reads in towards the middle.
+                rotate(90f + (i + 0.5f) * slice) {
+                    val rimEnd = center.x - radius * 0.83f
+                    drawText(text, topLeft = Offset(rimEnd, center.y - text.size.height / 2))
                 }
-                for (i in 0 until count) {
-                    drawLine(c.onAccent, center, polar(-90f + i * slice, radius), strokeWidth = Arsenal.border.toPx())
-                }
-                names.forEachIndexed { i, name ->
-                    val text = measurer.measure(
-                        name.uppercase(), style,
-                        overflow = TextOverflow.Ellipsis,
-                        maxLines = 1,
-                        constraints = Constraints(maxWidth = room),
-                    )
-                    // Turned half round, so a name starts at the rim and reads in towards the middle.
-                    rotate(90f + (i + 0.5f) * slice) {
-                        val rimEnd = center.x - radius * 0.83f
-                        drawText(text, topLeft = Offset(rimEnd, center.y - text.size.height / 2))
+            }
+        }
+        Canvas(Modifier.fillMaxSize()) {
+            val drop = DROP.toPx()
+            val rim = 6.dp.toPx()
+            val radius = dialRadius()
+            val disc = Rect(center, radius)
+
+            // Screentone: dots that grow towards the lower right, as if lit from the upper left.
+            clipPath(Path().apply { addOval(disc) }) {
+                val step = 6.dp.toPx()
+                val light = center - Offset(radius * 0.13f, radius * 0.13f)
+                var y = disc.top
+                var row = 0
+                while (y < disc.bottom) {
+                    var x = disc.left + if (row % 2 == 0) 0f else step / 2
+                    while (x < disc.right) {
+                        val depth = (hypot(x - light.x, y - light.y) - radius * 0.94f) / (radius * 0.24f)
+                        if (depth > 0f) drawCircle(c.onAccent, step * 0.3f * depth.coerceAtMost(1f), Offset(x, y), alpha = 0.45f)
+                        x += step
                     }
+                    y += step * 0.87f
+                    row++
                 }
             }
-        }
 
-        // Screentone: dots that grow towards the lower right, as if lit from the upper left.
-        clipPath(Path().apply { addOval(disc) }) {
-            val step = 6.dp.toPx()
-            val light = center - Offset(radius * 0.13f, radius * 0.13f)
-            var y = disc.top
-            var row = 0
-            while (y < disc.bottom) {
-                var x = disc.left + if (row % 2 == 0) 0f else step / 2
-                while (x < disc.right) {
-                    val depth = (hypot(x - light.x, y - light.y) - radius * 0.94f) / (radius * 0.24f)
-                    if (depth > 0f) drawCircle(c.onAccent, step * 0.3f * depth.coerceAtMost(1f), Offset(x, y), alpha = 0.45f)
-                    x += step
-                }
-                y += step * 0.87f
-                row++
+            drawCircle(c.line, radius - rim / 2, style = Stroke(rim))
+            drawCircle(c.surface, radius * 0.11f)
+            drawCircle(c.line, radius * 0.11f, style = Stroke(rim * 0.7f))
+            drawCircle(c.line, radius * 0.03f)
+
+            val top = center.y - radius
+            val half = 17.dp.toPx()
+            val wedge = Path().apply {
+                moveTo(center.x - half, top - drop)
+                lineTo(center.x + half, top - drop)
+                lineTo(center.x, top + 22.dp.toPx())
+                close()
             }
+            drawPath(wedge, c.line)
+            drawPath(wedge, c.surface, style = Stroke(1.5.dp.toPx()))
         }
-
-        drawCircle(c.line, radius - rim / 2, style = Stroke(rim))
-        drawCircle(c.surface, radius * 0.11f)
-        drawCircle(c.line, radius * 0.11f, style = Stroke(rim * 0.7f))
-        drawCircle(c.line, radius * 0.03f)
-
-        val top = center.y - radius
-        val half = 17.dp.toPx()
-        val wedge = Path().apply {
-            moveTo(center.x - half, top - drop)
-            lineTo(center.x + half, top - drop)
-            lineTo(center.x, top + 22.dp.toPx())
-            close()
-        }
-        drawPath(wedge, c.line)
-        drawPath(wedge, c.surface, style = Stroke(1.5.dp.toPx()))
     }
 }

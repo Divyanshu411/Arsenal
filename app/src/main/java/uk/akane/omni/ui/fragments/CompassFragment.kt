@@ -17,7 +17,6 @@ import android.os.Bundle
 import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
-import android.view.Surface
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.PathInterpolator
@@ -36,11 +35,13 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import uk.akane.omni.R
+import uk.akane.omni.logic.SENSOR_PERIOD_US
 import uk.akane.omni.logic.checkSensorAvailability
 import uk.akane.omni.logic.doIHavePermission
 import uk.akane.omni.logic.fadInAnimation
 import uk.akane.omni.logic.fadOutAnimation
 import uk.akane.omni.logic.isLocationPermissionGranted
+import uk.akane.omni.logic.remappedToDisplay
 import uk.akane.omni.logic.setTextAnimation
 import uk.akane.omni.ui.MainActivity
 import uk.akane.omni.ui.components.CompassView
@@ -103,10 +104,6 @@ class CompassFragment : BaseFragment(), SensorEventListener, LocationListener,
 
         geocoder = Geocoder(requireContext(), Locale.getDefault())
 
-        if (requireContext().isLocationPermissionGranted) {
-            requestLocationUpdates()
-        }
-
         requestPermissionLauncher =
             registerForActivityResult(
                 ActivityResultContracts.RequestPermission()
@@ -133,6 +130,7 @@ class CompassFragment : BaseFragment(), SensorEventListener, LocationListener,
                 val location = locationManager!!.getLastKnownLocation(provider)
                 if (location != null) {
                     omniViewModel.setLastKnownLocation(location)
+                    updateLocationStatus(location)
                     return
                 }
             } catch (e: SecurityException) {
@@ -168,15 +166,14 @@ class CompassFragment : BaseFragment(), SensorEventListener, LocationListener,
 
     override fun onResume() {
         super.onResume()
-        if (sensorManager!!.checkSensorAvailability(Sensor.TYPE_ROTATION_VECTOR)) {
-            sensorManager!!.registerListener(this, rotationVectorSensor, SensorManager.SENSOR_DELAY_FASTEST)
-        }
+        rotationVectorSensor?.let { sensorManager!!.registerListener(this, it, SENSOR_PERIOD_US) }
+        if (requireContext().isLocationPermissionGranted) requestLocationUpdates()
     }
-
 
     override fun onPause() {
         super.onPause()
         sensorManager!!.unregisterListener(this)
+        locationManager!!.removeUpdates(this)
     }
 
     override fun onDestroy() {
@@ -231,12 +228,9 @@ class CompassFragment : BaseFragment(), SensorEventListener, LocationListener,
         }
 
         sheetMaterialButton.setOnClickListener {
-            SwitchBottomSheet(SwitchBottomSheet.CallFragmentType.COMPASS).show(parentFragmentManager, "switch_bottom_sheet")
+            SwitchBottomSheet().show(parentFragmentManager, "switch_bottom_sheet")
         }
 
-        omniViewModel.lastKnownLocation.value?.let {
-            updateLocationStatus(it)
-        }
         if (requireContext().isLocationPermissionGranted) {
             showLongitudeLatitude(false)
         }
@@ -293,12 +287,8 @@ class CompassFragment : BaseFragment(), SensorEventListener, LocationListener,
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        when (event.sensor.type) {
-            Sensor.TYPE_ROTATION_VECTOR -> updateCompass(event)
-        }
-        if (mainActivity?.isInflationStarted() == false) {
-            mainActivity!!.postComplete()
-        }
+        updateCompass(event)
+        mainActivity!!.postComplete()
     }
 
     private fun updateCompass(event: SensorEvent) {
@@ -308,8 +298,7 @@ class CompassFragment : BaseFragment(), SensorEventListener, LocationListener,
         val rotationMatrix = FloatArray(9)
         SensorManager.getRotationMatrixFromVector(rotationMatrix, rotationVector)
 
-        val displayRotation = ContextCompat.getDisplayOrDefault(requireContext()).rotation
-        val remappedRotationMatrix = remapRotationMatrix(rotationMatrix, displayRotation)
+        val remappedRotationMatrix = rotationMatrix.remappedToDisplay(requireContext())
 
         val orientationInRadians = FloatArray(3)
         SensorManager.getOrientation(remappedRotationMatrix, orientationInRadians)
@@ -338,19 +327,6 @@ class CompassFragment : BaseFragment(), SensorEventListener, LocationListener,
         return geomagneticField.declination
     }
 
-    private fun remapRotationMatrix(rotationMatrix: FloatArray, displayRotation: Int?): FloatArray {
-        val (newX, newY) = when (displayRotation) {
-            Surface.ROTATION_90 -> Pair(SensorManager.AXIS_Y, SensorManager.AXIS_MINUS_X)
-            Surface.ROTATION_180 -> Pair(SensorManager.AXIS_MINUS_X, SensorManager.AXIS_MINUS_Y)
-            Surface.ROTATION_270 -> Pair(SensorManager.AXIS_MINUS_Y, SensorManager.AXIS_X)
-            else -> Pair(SensorManager.AXIS_X, SensorManager.AXIS_Y)
-        }
-
-        val remappedRotationMatrix = FloatArray(9)
-        SensorManager.remapCoordinateSystem(rotationMatrix, newX, newY, remappedRotationMatrix)
-        return remappedRotationMatrix
-    }
-
     private fun updateCompassViewWithAzimuth(azimuthInDegrees: Float) {
         compassView.rotate(-azimuthInDegrees)
         updateTextIndicatorWithAzimuth(azimuthInDegrees)
@@ -360,7 +336,8 @@ class CompassFragment : BaseFragment(), SensorEventListener, LocationListener,
     }
 
     private fun updateTextIndicatorWithAzimuth(degree: Float) {
-        textIndicatorTextView.text = directionStringList[((degree + 22.5f) / 45).toInt() % 8]
+        val direction = directionStringList[((degree + 22.5f) / 45).toInt() % 8]
+        if (textIndicatorTextView.text != direction) textIndicatorTextView.text = direction
     }
 
     private fun checkAndVibrate(degree: Float) {
@@ -383,96 +360,53 @@ class CompassFragment : BaseFragment(), SensorEventListener, LocationListener,
 
     private fun updateCity(location: Location) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            geocoder.getFromLocation(
-                location.latitude,
-                location.longitude,
-                1
-            ) { addresses ->
-                if (addresses.isNotEmpty()) {
-                    cityTextView.setTextAnimation(getLocationString(addresses[0]), fadeInInterpolator = ENTER_INTERPOLATOR, fadeOutInterpolator = EXIT_INTERPOLATOR)
-                } else {
-                    cityTextView.setTextAnimation(getString(R.string.unknown_location), fadeInInterpolator = ENTER_INTERPOLATOR, fadeOutInterpolator = EXIT_INTERPOLATOR)
-                }
-            }
+            geocoder.getFromLocation(location.latitude, location.longitude, 1, ::showCity)
         } else {
-            fetchCityFallback(location)
+            lifecycle.coroutineScope.launch(Dispatchers.Default) {
+                @Suppress("DEPRECATION")
+                val addresses = runCatching { geocoder.getFromLocation(location.latitude, location.longitude, 1) }
+                showCity(addresses.getOrNull().orEmpty())
+            }
+        }
+    }
+
+    /** Called off the main thread, and perhaps after the screen has gone. */
+    private fun showCity(addresses: List<Address>) {
+        cityTextView.post {
+            if (!isAdded) return@post
+            cityTextView.setTextAnimation(
+                addresses.firstOrNull()?.let(::getLocationString) ?: getString(R.string.unknown_location),
+                fadeInInterpolator = ENTER_INTERPOLATOR,
+                fadeOutInterpolator = EXIT_INTERPOLATOR
+            )
         }
     }
 
     private fun getLocationString(address: Address): String {
-        val countryName = address.countryName ?: ""
-        val adminArea = address.adminArea ?: ""
-        val subAdminArea = address.subAdminArea ?: ""
-        val locality = address.locality ?: ""
-        val subLocality = address.subLocality ?: ""
-        val delimiter = getString(R.string.delimiter)
-        val adminAreaDelimiter = if (adminArea.isNotEmpty()) delimiter else ""
-        val subAdminAreaDelimiter = if (subAdminArea.isNotEmpty()) delimiter else ""
-        val localityDelimiter = if (locality.isNotEmpty()) delimiter else ""
-        val subLocalityDelimiter = if (subLocality.isNotEmpty()) delimiter else ""
-        
-        return getString(
-            R.string.location_format,
-            subLocality,
-            subLocalityDelimiter,
-            locality,
-            localityDelimiter,
-            subAdminArea,
-            subAdminAreaDelimiter,
-            adminArea,
-            adminAreaDelimiter,
-            countryName
-        )
-    }
-
-    private fun fetchCityFallback(location: Location) {
-        lifecycle.coroutineScope.launch(Dispatchers.Default) {
-            try {
-                @Suppress("DEPRECATION")
-                val addresses = geocoder.getFromLocation(location.latitude, location.longitude, 1)
-                cityTextView.setTextAnimation(
-                    if (!addresses.isNullOrEmpty()) {
-                        getLocationString(addresses[0])
-                    } else {
-                        getString(R.string.unknown_location)
-                    },
-                    fadeInInterpolator = ENTER_INTERPOLATOR,
-                    fadeOutInterpolator = EXIT_INTERPOLATOR
-                )
-            } catch (e: Exception) {
-                cityTextView.setTextAnimation(getString(R.string.unknown_location), fadeInInterpolator = ENTER_INTERPOLATOR, fadeOutInterpolator = EXIT_INTERPOLATOR)
-            }
-        }
+        // From the smallest part to the largest, leaving out what is not known.
+        return listOf(
+            address.subLocality,
+            address.locality,
+            address.subAdminArea,
+            address.adminArea,
+        ).filterNot { it.isNullOrEmpty() }
+            .joinToString("") { it + getString(R.string.delimiter) } + address.countryName.orEmpty()
     }
 
     private fun showLongitudeLatitude(animate: Boolean = true) {
         if (animate) {
             isAnimating = true
-            hideNoPermIndicator(animate = true) {
-                longitudeDescTextView.fadInAnimation(interpolator = ENTER_INTERPOLATOR)
-                latitudeDescTextView.fadInAnimation(interpolator = ENTER_INTERPOLATOR)
-                longitudeTextView.fadInAnimation(interpolator = ENTER_INTERPOLATOR)
-                latitudeTextView.fadInAnimation(interpolator = ENTER_INTERPOLATOR, completion = {
-                    isAnimating = false
-                })
+            notActiveMaterialButton.fadOutAnimation(EXIT_INTERPOLATOR) {
+                longitudeDescTextView.fadInAnimation(ENTER_INTERPOLATOR)
+                latitudeDescTextView.fadInAnimation(ENTER_INTERPOLATOR)
+                longitudeTextView.fadInAnimation(ENTER_INTERPOLATOR)
+                latitudeTextView.fadInAnimation(ENTER_INTERPOLATOR) { isAnimating = false }
             }
         } else {
             longitudeDescTextView.visibility = View.VISIBLE
             latitudeDescTextView.visibility = View.VISIBLE
             longitudeTextView.visibility = View.VISIBLE
             latitudeTextView.visibility = View.VISIBLE
-            hideNoPermIndicator(false)
-        }
-    }
-
-    private fun hideNoPermIndicator(animate: Boolean = true, completion: (() -> Unit)? = null) {
-        if (animate) {
-            notActiveMaterialButton.fadOutAnimation(interpolator = EXIT_INTERPOLATOR) {
-                completion?.let {
-                    it()
-                }
-            }
-        } else {
             notActiveMaterialButton.visibility = View.GONE
         }
     }

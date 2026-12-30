@@ -1,6 +1,5 @@
 <resources>
     <!-- About screen: title. It's also an item of the ⋮ menu -->
-    <string name="about">About</string>
     <!-- Button in the Document screen -->
     <string name="add_page">Add page</string>
     <!-- Header in the About screen -->
@@ -11,11 +10,9 @@
     "Respectful" is not only about privacy, but also: no ads, no tracking, no artificial limitations (e.g. watermark), minimal permissions...
     Please preserve the broad meaning of "respectful". It is a key part of FairScan's philosophy and should not be translated as "privacy-friendly" only.
     -->
-    <string name="app_tagline">A simple and respectful application to scan your documents.</string>
     <!-- Button in the Crop screen -->
     <string name="apply">Apply</string>
     <!-- Icon description for ← at the top-left -->
-    <string name="back">Back</string>
     <!-- Export screen, only when the output format is JPEG and the document has black & white pages -->
     <string name="black_and_white_jpeg_hint">Black &amp; white pages would be smaller and sharper if exported as PDF.</string>
     <!-- Error message (as a toast) -->
@@ -47,9 +44,7 @@
          "Original" means no white balance, no shadow reduction, no contrast enhancement... -->
     <string name="color_mode_original">Original</string>
     <!-- About screen -->
-    <string name="contact">Contact</string>
     <!-- About screen: appears as a toast -->
-    <string name="copied_logs">Logs copied to clipboard</string>
     <!-- About screen -->
     <string name="copy_logs">Copy logs</string>
     <!-- Export screen: progress message -->
@@ -63,7 +58,6 @@
     <!-- Document screen: confirmation dialog -->
     <string name="delete_page_warning">Do you want to delete this page?</string>
     <!-- About screen -->
-    <string name="developer">Developer</string>
     <!-- Localized name of the Android Download folder as it appears in the Files app (it ends with an "s" in English...)-->
     <string name="download_dirname">Downloads</string>
     <!-- Export screen -->
@@ -110,15 +104,10 @@
     <!-- Camera screen: button -->
     <string name="import_photos">Import</string>
     <!-- About screen -->
-    <string name="libraries">Libraries</string>
     <!-- Libraries screen title (reachable from the About screen) -->
-    <string name="libraries_open_source">Open-source libraries</string>
     <!-- About screen -->
-    <string name="license">License</string>
     <!-- About screen -->
-    <string name="licensed_under">This application is licensed under the GNU General Public License v3.0.</string>
     <!-- Icon description for ⋮ -->
-    <string name="menu">Menu</string>
     <!-- Export screen: dialog -->
     <string name="new_document_warning">The current scan will be lost. Do you want to continue?</string>
     <!-- Export screen: button -->
@@ -174,9 +163,7 @@
     <!-- Export screen -->
     <string name="storage_permission_denied">Cannot save file: permission was denied</string>
     <!-- About screen -->
-    <string name="support">Support</string>
     <!-- About screen -->
-    <string name="support_last_image">Report a problem with last captured image</string>
     <!-- Export screen -->
     <string name="text_recognition_disabled">Text recognition: disabled</string>
     <!-- Export screen -->
@@ -188,11 +175,8 @@
     <!-- Export screen -->
     <string name="unknown_size">Unknown size</string>
     <!-- About screen -->
-    <string name="version">Version</string>
     <!-- About screen -->
-    <string name="view_full_list">View full list</string>
     <!-- About screen -->
-    <string name="view_the_full_license">View the full license</string>
     <!-- Dialogs: button -->
     <string name="yes">Yes</string>
     <!-- Export screen. %1$s: file name; %2$s: folder name -->

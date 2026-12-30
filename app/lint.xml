@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <lint>
+    <!-- Android 8 has no such weights and shows these words in the normal one. -->
     <issue id="UnusedAttribute">
-        <ignore regexp="textFontWeight"/> <!-- backported in ViewCompatInflater -->
-        <ignore regexp="tooltipText"/> <!-- backported in ViewCompatInflater -->
+        <ignore regexp="textFontWeight"/>
     </issue>
     <issue id="NewApi">
-        <ignore regexp="textFontWeight"/> <!-- backported in ViewCompatInflater -->
+        <ignore regexp="textFontWeight"/>
     </issue>
 </lint>

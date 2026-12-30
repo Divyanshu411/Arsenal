@@ -69,7 +69,6 @@ import org.proninyaroslav.libretorrent.R;
 import org.proninyaroslav.libretorrent.core.filter.TorrentFilterCollection;
 import org.proninyaroslav.libretorrent.core.model.TorrentInfoProvider;
 import org.proninyaroslav.libretorrent.core.model.data.SessionStats;
-import org.proninyaroslav.libretorrent.core.model.data.TorrentInfo;
 import org.proninyaroslav.libretorrent.core.model.data.TorrentListState;
 import org.proninyaroslav.libretorrent.core.model.data.entity.TagInfo;
 import org.proninyaroslav.libretorrent.core.sorting.BaseSorting;
@@ -95,7 +94,6 @@ import org.proninyaroslav.libretorrent.ui.home.drawer.model.DrawerTagFilter;
 import org.proninyaroslav.libretorrent.ui.home.model.TorrentListItemState;
 import org.proninyaroslav.libretorrent.ui.tag.TorrentTagChip;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -288,11 +286,7 @@ public class HomeFragment extends AbstractListDetailFragment {
 
         var i = activity.getIntent();
         if (i != null) {
-            if (MainActivity.ACTION_ADD_TORRENT_SHORTCUT.equals(i.getAction())) {
-                // Prevents re-reading action after device configuration changes
-                i.setAction(null);
-                showAddTorrentMenu();
-            } else if (MainActivity.ACTION_OPEN_TORRENT_DETAILS.equals(i.getAction())) {
+            if (MainActivity.ACTION_OPEN_TORRENT_DETAILS.equals(i.getAction())) {
                 // Prevents re-reading action after device configuration changes
                 i.setAction(null);
                 var torrentId = i.getStringExtra(MainActivity.KEY_TORRENT_ID);
@@ -472,10 +466,6 @@ public class HomeFragment extends AbstractListDetailFragment {
             unsubscribeSearchList();
         }
     };
-
-    private void showAddTorrentMenu() {
-        binding.addTorrentFab.post(() -> showFabMenu(binding.addTorrentFab));
-    }
 
     @Override
     public void onAttach(@NonNull Context context) {

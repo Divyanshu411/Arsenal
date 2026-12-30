@@ -1,7 +1,6 @@
 package app.arsenal.reminders.ui
 
 import app.arsenal.design.R as DesignR
-import uk.akane.omni.R
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
