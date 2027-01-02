@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import app.arsenal.ui.Arsenal
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.min
 import kotlin.math.sin
 
 /** The slice colours, with names for screen readers. */
@@ -48,13 +50,22 @@ private fun DrawScope.polar(degrees: Float, distance: Float): Offset {
     return Offset(center.x + distance * cos(a).toFloat(), center.y + distance * sin(a).toFloat())
 }
 
-/** How far the hard shadow falls, and how far the pointer stands above the rim. */
+/** How far the hard shadow falls. */
 private val DROP = 7.dp
 
 /** The width of the outline round the wheel. */
 private val RIM = 6.dp
 
-/** Room for the shadow on the right and the pointer on top. */
+/** The pointer's height; its tip rests on the rim, clear of the names. */
+private val POINTER = 29.dp
+
+/** How far the pointer hangs above the dial's own bounds, which whoever places it leaves free. */
+val POINTER_HANG = POINTER - RIM - DROP
+
+/** The hub's radius, as a share of the wheel's. */
+private const val HUB = 0.13f
+
+/** Room for the shadow. */
 private fun DrawScope.dialRadius() = (size.minDimension - DROP.toPx() * 2) / 2
 
 /** The width in dp a wheel is drawn at on the screen, which a small picture of it shrinks from. */
@@ -74,7 +85,7 @@ fun WheelPicture(wheel: Wheel, modifier: Modifier = Modifier) {
                 // The first slice sits under the pointer, as on a wheel at rest.
                 rotation = { -180f / slices.size.coerceAtLeast(1) },
                 textSize = wheel.textSize,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().padding(POINTER_HANG),
             )
         }
     }
@@ -93,7 +104,7 @@ fun WheelDial(
     modifier: Modifier = Modifier,
 ) {
     val c = Arsenal.colors
-    val measurer = rememberTextMeasurer(cacheSize = MAX_SLICES)
+    val measurer = rememberTextMeasurer(cacheSize = MAX_OPTIONS)
     val type = MaterialTheme.typography.labelLarge
 
     Box(modifier) {
@@ -118,10 +129,29 @@ fun WheelDial(
             fills.forEachIndexed { i, fill ->
                 drawArc(fill, -90f + i * slice, slice, useCenter = true, topLeft = corner, size = square)
             }
-            for (i in 0 until count) {
-                drawLine(c.onAccent, center, polar(-90f + i * slice, radius), strokeWidth = Arsenal.border.toPx())
+            // Thinner between thin slices, or the lines would black out their colours.
+            val line = min(Arsenal.border.toPx(), radius * Math.toRadians(slice.toDouble()).toFloat() * 0.15f)
+            if (line < Arsenal.border.toPx()) {
+                // Tapered to nothing at the middle, or many lines would merge into a dark blot there.
+                val spread = Math.toDegrees(line / 2.0 / radius).toFloat()
+                val wedges = Path()
+                for (i in 0 until count) {
+                    val at = -90f + i * slice
+                    val from = polar(at - spread, radius)
+                    val to = polar(at + spread, radius)
+                    wedges.moveTo(center.x, center.y)
+                    wedges.lineTo(from.x, from.y)
+                    wedges.lineTo(to.x, to.y)
+                    wedges.close()
+                }
+                drawPath(wedges, c.onAccent)
+            } else {
+                for (i in 0 until count) {
+                    drawLine(c.onAccent, center, polar(-90f + i * slice, radius), strokeWidth = line)
+                }
             }
-            names.forEachIndexed { i, name ->
+            // Names too small to see are not drawn.
+            if (fontSize.value >= 2f) names.forEachIndexed { i, name ->
                 val text = measurer.measure(
                     name.uppercase(), style,
                     overflow = TextOverflow.Ellipsis,
@@ -136,7 +166,6 @@ fun WheelDial(
             }
         }
         Canvas(Modifier.fillMaxSize()) {
-            val drop = DROP.toPx()
             val rim = RIM.toPx()
             val radius = dialRadius()
             val disc = Rect(center, radius)
@@ -160,16 +189,18 @@ fun WheelDial(
             }
 
             drawCircle(c.line, radius - rim / 2, style = Stroke(rim))
-            drawCircle(c.surface, radius * 0.11f)
-            drawCircle(c.line, radius * 0.11f, style = Stroke(rim * 0.7f))
-            drawCircle(c.line, radius * 0.03f)
+            // Big enough to cover where the slices crowd together, and clear of the names.
+            drawCircle(c.surface, radius * HUB)
+            drawCircle(c.line, radius * HUB, style = Stroke(rim * 0.7f))
+            drawCircle(c.line, radius * 0.04f)
 
             val top = center.y - radius
             val half = 17.dp.toPx()
             val wedge = Path().apply {
-                moveTo(center.x - half, top - drop)
-                lineTo(center.x + half, top - drop)
-                lineTo(center.x, top + RIM.toPx() + 2.dp.toPx())
+                val tip = top + rim
+                moveTo(center.x - half, tip - POINTER.toPx())
+                lineTo(center.x + half, tip - POINTER.toPx())
+                lineTo(center.x, tip)
                 close()
             }
             drawPath(wedge, c.line)

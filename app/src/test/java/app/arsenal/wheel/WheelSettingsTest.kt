@@ -35,14 +35,14 @@ class WheelSettingsTest {
         assertEquals(listOf(0, 1, 2, 0, 1, 2), wheel(3, repeats = 2).slices())
     }
 
-    @Test fun repeatsNeverMakeTooManySlices() {
-        for (n in 2..MAX_OPTIONS) assertTrue(wheel(n, repeats = 99).slices().size <= MAX_SLICES)
-        assertEquals(10, wheel(2, repeats = 99).slices().size / 2)
+    @Test fun everyWheelRepeatsUpToFortyTimes() {
+        assertEquals(80, wheel(2, repeats = 99).slices().size)
+        assertEquals(400, wheel(10, repeats = 40).slices().size)
     }
 
-    @Test fun aWheelHoldsFiftyOptionsAndAHundredSlices() {
+    @Test fun aWheelHoldsFiftyOptionsAndTwoThousandSlices() {
         assertEquals(50, MAX_OPTIONS)
-        assertEquals(100, wheel(50, repeats = 2).slices().size)
+        assertEquals(2000, wheel(50, repeats = 40).slices().size)
     }
 
     @Test fun textSizeSurvivesASaveAndLoad() {
@@ -65,7 +65,7 @@ class WheelSettingsTest {
 
     @Test fun aNewWheelRepeatsSpinsAndSpeedsTheMost() {
         val w = Wheel("w", "W", listOf("a", "b", "c"))
-        assertEquals(30, w.slices().size)
+        assertEquals(120, w.slices().size)
         assertEquals(12, w.seconds)
         assertEquals(5, w.speed)
         assertEquals(3, w.textSize)
@@ -74,7 +74,7 @@ class WheelSettingsTest {
     @Test fun wheelsSavedBeforeMoveToTheNewSettings() {
         val old = """{"version":1,"wheels":[{"id":"w","name":"Lunch","options":["a","b"],"repeats":1,"seconds":4,"speed":3,"textSize":5,"spins":7}]}"""
         val w = decode(old)!!.wheels.single()
-        assertEquals(listOf(10, 12, 5, 3, 7), listOf(w.repeats, w.seconds, w.speed, w.textSize, w.spins))
+        assertEquals(listOf(40, 12, 5, 3, 7), listOf(w.repeats, w.seconds, w.speed, w.textSize, w.spins))
     }
 
     @Test fun settingsChosenAfterwardsAreKept() {
@@ -82,9 +82,33 @@ class WheelSettingsTest {
         assertEquals(data, decode(encode(data)))
     }
 
-    @Test fun namesAreHalfAsBigAgain() {
-        assertEquals(24f, wheelFontSize(slice = 180f, textSize = 3), 0.01f)
-        assertEquals(10.5f, wheelFontSize(slice = 10f, textSize = 3), 0.01f)
-        assertEquals(48f, wheelFontSize(slice = 180f, textSize = 7), 0.01f)
+    @Test fun namesAt100PercentAreNearlyTwiceTheSliceSize() {
+        assertEquals(30f, wheelFontSize(slice = 180f, textSize = 3), 0.01f)
+        assertEquals(13.125f, wheelFontSize(slice = 10f, textSize = 3), 0.01f)
+        assertEquals(60f, wheelFontSize(slice = 180f, textSize = 7), 0.01f)
+    }
+
+    @Test fun namesShrinkToStayInsideThinSlices() {
+        assertEquals(4f, wheelFontSize(slice = 2f, textSize = 3), 0.01f)
+        assertEquals(4f, wheelFontSize(slice = 2f, textSize = 7), 0.01f)
+    }
+
+    @Test fun anOptionSoundsLikeTheWheelUntilGivenItsOwn() {
+        val w = wheel(3).copy(sound = WheelSound.SAD_HORN).withSound(1, WheelSound.OFF)
+        assertEquals(
+            listOf(WheelSound.SAD_HORN, WheelSound.OFF, WheelSound.SAD_HORN),
+            List(3) { w.soundFor(it) },
+        )
+    }
+
+    @Test fun aSoundStaysWithItsOption() {
+        val w = wheel(3).withSound(2, WheelSound.SAD_HORN).without(0).withOption("new")
+        assertEquals(listOf(WheelSound.TADA, WheelSound.SAD_HORN, WheelSound.TADA), List(3) { w.soundFor(it) })
+    }
+
+    @Test fun optionSoundsSurviveASaveAndLoad() {
+        val data = AppData(wheels = listOf(wheel(2).withSound(1, WheelSound.SAD_HORN)))
+        assertEquals(data, decode(encode(data)))
+        assertEquals(WheelSound.SAD_HORN, decode(encode(data))!!.wheels.single().soundFor(1))
     }
 }

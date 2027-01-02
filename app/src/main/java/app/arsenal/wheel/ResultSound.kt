@@ -130,11 +130,11 @@ class ResultSounds {
         .apply { write(samples, 0, samples.size) }
 }
 
-/** The player for this screen, with [chosen] already made. */
+/** The player for this screen, with the [chosen] sounds already made. */
 @Composable
-fun rememberResultSounds(chosen: WheelSound): ResultSounds {
+fun rememberResultSounds(chosen: Set<WheelSound>): ResultSounds {
     val sounds = remember { ResultSounds() }
     DisposableEffect(sounds) { onDispose { sounds.release() } }
-    LaunchedEffect(chosen) { sounds.ready(chosen) }
+    LaunchedEffect(chosen) { chosen.forEach { sounds.ready(it) } }
     return sounds
 }
