@@ -1,7 +1,7 @@
 # Arsenal
 
 One Android app for everyday tools: medicine and event reminders, spin the wheel, passwords,
-compass, level, ruler, flashlight, document scanner and torrent downloads. Android 8+, arm64.
+compass, level, document scanner and torrent downloads. Android 8+, arm64.
 
 ## Install
 Download `arsenal.apk` from the [latest release](https://github.com/Divyanshu411/Arsenal/releases/latest).

@@ -45,7 +45,6 @@ import uk.akane.omni.logic.remappedToDisplay
 import uk.akane.omni.logic.setTextAnimation
 import uk.akane.omni.ui.MainActivity
 import uk.akane.omni.ui.components.CompassView
-import uk.akane.omni.ui.components.SwitchBottomSheet
 import uk.akane.omni.ui.fragments.settings.MainSettingsFragment
 import uk.akane.omni.ui.viewmodels.OmniViewModel
 import java.util.Locale
@@ -66,7 +65,6 @@ class CompassFragment : BaseFragment(), SensorEventListener, LocationListener,
 
     private lateinit var compassView: CompassView
     private lateinit var textIndicatorTextView: TextView
-    private lateinit var sheetMaterialButton: MaterialButton
     private lateinit var settingsMaterialButton: MaterialButton
     private lateinit var latitudeTextView: TextView
     private lateinit var longitudeTextView: TextView
@@ -190,7 +188,6 @@ class CompassFragment : BaseFragment(), SensorEventListener, LocationListener,
 
         compassView = rootView.findViewById(R.id.compass_view)!!
         textIndicatorTextView = rootView.findViewById(R.id.text_indicator)!!
-        sheetMaterialButton = rootView.findViewById(R.id.sheet_btn)!!
         settingsMaterialButton = rootView.findViewById(R.id.settings_btn)!!
         latitudeTextView = rootView.findViewById(R.id.latitude)!!
         longitudeTextView = rootView.findViewById(R.id.longitude)!!
@@ -225,10 +222,6 @@ class CompassFragment : BaseFragment(), SensorEventListener, LocationListener,
 
         settingsMaterialButton.setOnClickListener {
             mainActivity!!.startFragment(MainSettingsFragment())
-        }
-
-        sheetMaterialButton.setOnClickListener {
-            SwitchBottomSheet().show(parentFragmentManager, "switch_bottom_sheet")
         }
 
         if (requireContext().isLocationPermissionGranted) {

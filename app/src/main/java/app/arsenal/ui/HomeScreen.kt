@@ -92,8 +92,6 @@ private class Tool(
 private val tools = listOf(
     Tool("compass", "Compass", R.drawable.ic_art_compass, omni = 0),
     Tool("level", "Level", R.drawable.ic_art_level, omni = 1),
-    Tool("ruler", "Ruler", R.drawable.ic_art_ruler, omni = 2),
-    Tool("flashlight", "Flashlight", R.drawable.ic_art_flashlight, omni = 3),
     Tool("wheel", "Wheel", R.drawable.ic_art_wheel, Screen.Wheel),
     Tool("password", "Password", R.drawable.ic_art_password, Screen.Password),
     Tool("scanner", "Scanner", R.drawable.ic_art_scanner, activity = org.fairscan.app.MainActivity::class.java),

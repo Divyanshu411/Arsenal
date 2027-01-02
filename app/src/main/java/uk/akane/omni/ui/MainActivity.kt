@@ -9,9 +9,7 @@ import androidx.fragment.app.commit
 import uk.akane.omni.R
 import uk.akane.omni.logic.enableEdgeToEdgeProperly
 import uk.akane.omni.ui.fragments.CompassFragment
-import uk.akane.omni.ui.fragments.FlashlightFragment
 import uk.akane.omni.ui.fragments.LevelFragment
-import uk.akane.omni.ui.fragments.RulerFragment
 
 class MainActivity : AppCompatActivity() {
 
@@ -35,14 +33,12 @@ class MainActivity : AppCompatActivity() {
                     R.id.container,
                     when (target) {
                         1 -> LevelFragment()
-                        2 -> RulerFragment()
-                        3 -> FlashlightFragment()
                         else -> CompassFragment()
                     },
                 )
             }
             // The compass lets go of the splash screen at its first reading.
-            if (target in 1..3) postComplete()
+            if (target == 1) postComplete()
         }
     }
 
