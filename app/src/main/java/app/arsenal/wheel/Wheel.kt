@@ -11,6 +11,10 @@ const val MAX_OPTIONS = 50
 /** Repeating options stops here, so names stay readable. */
 const val MAX_SLICES = 100
 private const val MAX_REPEATS = 10
+const val DEFAULT_SECONDS = 12
+const val DEFAULT_SPEED = 5
+/** Names at 100% are drawn this much over their slice's own size. */
+private const val NAME_SIZE = 1.5f
 /** Colours handed out on their own; the rest of the palette is only picked by hand. */
 private const val AUTO_COLORS = 6
 
@@ -25,10 +29,11 @@ data class Wheel(
     val options: List<String>,
     /** A palette place for each option; missing ones are given out in turn. */
     val colors: List<Int> = emptyList(),
-    val repeats: Int = 1,
-    val seconds: Int = 4,
+    /** As many as fit, unless turned down. */
+    val repeats: Int = MAX_REPEATS,
+    val seconds: Int = DEFAULT_SECONDS,
     /** 1 slow to 5 fast. */
-    val speed: Int = 3,
+    val speed: Int = DEFAULT_SPEED,
     /** 1 small to 7 large; 3 is the normal size. */
     val textSize: Int = 3,
     val sound: WheelSound = WheelSound.TADA,
@@ -42,6 +47,14 @@ fun Wheel.spun(at: Long): Wheel = copy(spins = spins + 1, lastSpun = at)
 
 /** How much [Wheel.textSize] enlarges the names: a half to double. */
 fun wheelTextScale(size: Int): Float = (size.coerceIn(1, 7) + 1) * 0.25f
+
+/** A saved wheel moved to today's settings. */
+fun Wheel.withDefaultSettings(): Wheel =
+    copy(repeats = MAX_REPEATS, seconds = DEFAULT_SECONDS, speed = DEFAULT_SPEED, textSize = 3)
+
+/** The names' size in sp, on slices [slice] degrees wide. */
+fun wheelFontSize(slice: Float, textSize: Int): Float =
+    (slice * 0.45f).coerceIn(7f, 16f) * NAME_SIZE * wheelTextScale(textSize)
 
 fun Wheel.colorIndex(option: Int): Int = colors.getOrNull(option)
     ?: (option % AUTO_COLORS).let { if (it == 0 && option > 0 && option == options.lastIndex) 1 else it }

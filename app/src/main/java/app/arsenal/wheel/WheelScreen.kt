@@ -401,13 +401,13 @@ private fun SettingsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit, onH
         }
     }
     if (options.size >= MIN_OPTIONS && most > 1) {
-        val now = (wheel?.repeats ?: 1).coerceIn(1, most)
+        val now = (wheel?.repeats ?: most).coerceIn(1, most)
         Setting("Repeat slices", now, 1..most, { "× $it · ${options.size * it} slices" }) { v -> onEdit { it.copy(repeats = v) } }
     }
     val size = wheel?.textSize ?: 3
     Setting("Text size", size, 1..7, { "${(wheelTextScale(it) * 100).roundToInt()}%" }) { v -> onEdit { it.copy(textSize = v) } }
-    Setting("Spin length", wheel?.seconds ?: 4, 2..12, { "$it seconds, then a slow finish" }) { v -> onEdit { it.copy(seconds = v) } }
-    Setting("Speed", wheel?.speed ?: 3, 1..5, { listOf("Lazy", "Easy", "Lively", "Fast", "Wild")[it - 1] }) { v ->
+    Setting("Spin length", wheel?.seconds ?: DEFAULT_SECONDS, 2..12, { "$it seconds, then a slow finish" }) { v -> onEdit { it.copy(seconds = v) } }
+    Setting("Speed", wheel?.speed ?: DEFAULT_SPEED, 1..5, { listOf("Lazy", "Easy", "Lively", "Fast", "Wild")[it - 1] }) { v ->
         onEdit { it.copy(speed = v) }
     }
 }
