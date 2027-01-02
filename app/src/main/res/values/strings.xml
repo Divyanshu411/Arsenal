@@ -53,12 +53,7 @@
     <string name="settings_true_north">Use true north</string>
     <string name="universal">Universal</string>
     <string name="settings_haptic_feedback">Haptic feedback</string>
-    <string name="cm" translatable="false">cm</string>
-    <string name="in" translatable="false">in</string>
-    <string name="flashlight_warn">Higher brightness may cause burns</string>
     <string name="dms_format" translatable="false">%1$s° %2$s\' %3$s\'\'</string>
     <string name="compass_prompt_title">Notification</string>
     <string name="compass_prompt_desc">Arsenal requires notification permission in order to post notification for the compass QS tile to survive. If you select no, compass QS tile may not work as expected.</string>
-    <string name="flashlight_dialog_title">Warning</string>
-    <string name="flashlight_dialog_text">Increasing the flashlight brightness to 90% or higher may cause irreversible damage to the flashlight\'s light-emitting components. If you still want to proceed, press "Yes".</string>
 </resources>

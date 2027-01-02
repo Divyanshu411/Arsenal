@@ -18,7 +18,6 @@ import uk.akane.omni.logic.checkSensorAvailability
 import uk.akane.omni.logic.remappedToDisplay
 import uk.akane.omni.ui.MainActivity
 import uk.akane.omni.ui.components.SpiritLevelView
-import uk.akane.omni.ui.components.SwitchBottomSheet
 import uk.akane.omni.ui.fragments.settings.MainSettingsFragment
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -34,7 +33,6 @@ class LevelFragment : BaseFragment(), SensorEventListener {
 
     private var rotationVectorSensor: Sensor? = null
 
-    private lateinit var sheetMaterialButton: MaterialButton
     private lateinit var settingsMaterialButton: MaterialButton
 
     private lateinit var levelView: SpiritLevelView
@@ -72,17 +70,12 @@ class LevelFragment : BaseFragment(), SensorEventListener {
     ): View? {
         val rootView = inflater.inflate(R.layout.fragment_spirit_level, container, false)
 
-        sheetMaterialButton = rootView.findViewById(R.id.sheet_btn)!!
         settingsMaterialButton = rootView.findViewById(R.id.settings_btn)!!
 
         levelView = rootView.findViewById(R.id.level_view)!!
 
         settingsMaterialButton.setOnClickListener {
             mainActivity!!.startFragment(MainSettingsFragment())
-        }
-
-        sheetMaterialButton.setOnClickListener {
-            SwitchBottomSheet().show(parentFragmentManager, "switch_bottom_sheet")
         }
 
         if (doNotHaveSensor) {

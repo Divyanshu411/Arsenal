@@ -66,24 +66,6 @@
         />
 
     <com.google.android.material.button.MaterialButton
-        style="@style/Widget.Arsenal.ToolButton"
-        android:id="@+id/sheet_btn"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:insetBottom="0dp"
-        android:insetLeft="0dp"
-        android:insetRight="0dp"
-        android:insetTop="0dp"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toBottomOf="@id/settings_btn"
-        app:iconGravity="textStart"
-        app:iconPadding="0dp"
-        app:icon="@drawable/ic_explorer"
-        app:iconSize="24dp"
-        android:layout_marginEnd="24dp"
-        />
-
-    <com.google.android.material.button.MaterialButton
         android:id="@+id/not_available_btn"
         android:layout_width="40dp"
         android:layout_height="40dp"
