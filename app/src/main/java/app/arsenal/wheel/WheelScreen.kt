@@ -102,8 +102,8 @@ fun WheelScreen() {
 
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val wheel = data.wheels.firstOrNull { it.id == chosen } ?: data.wheels.firstOrNull()
-    val resultSounds = rememberResultSounds(wheel?.sound ?: WheelSound.TADA)
     val options = wheel?.options.orEmpty()
+    val resultSounds = rememberResultSounds(options.indices.map { wheel!!.soundFor(it) }.toSet())
     val slices = wheel?.slices().orEmpty()
     val ready = options.size >= MIN_OPTIONS
     val fillOf = { option: Int -> wheelPalette[wheel!!.colorIndex(option).mod(wheelPalette.size)].second }
@@ -149,7 +149,7 @@ fun WheelScreen() {
             resting = target.mod(360f)
             rotation.snapTo(resting)
             winner = slices[index]
-            resultSounds.play(wheel.sound)
+            resultSounds.play(wheel.soundFor(slices[index]))
             val now = System.currentTimeMillis()
             context.store.update { data -> data.copy(wheels = data.wheels.map { if (it.id == wheel.id) it.spun(now) else it }) }
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -203,7 +203,7 @@ fun WheelScreen() {
                 textSize = wheel?.textSize ?: 3,
                 rotation = { rotation.value },
                 modifier = Modifier
-                    .size(min(maxWidth, maxHeight))
+                    .size(min(maxWidth, maxHeight - POINTER_HANG * 2))
                     // The wheel is the spin button; an empty one opens the options.
                     .clickable(
                         enabled = !spinning,
@@ -254,7 +254,7 @@ fun WheelScreen() {
     }
 
     when (sheet) {
-        Sheet.OPTIONS -> PaperSheet({ sheet = Sheet.NONE }) { OptionsSheet(wheel, ::edit) }
+        Sheet.OPTIONS -> PaperSheet({ sheet = Sheet.NONE }) { OptionsSheet(wheel, ::edit, resultSounds::play) }
         Sheet.SETTINGS -> PaperSheet({ sheet = Sheet.NONE }) { SettingsSheet(wheel, ::edit, resultSounds::play) }
         Sheet.WHEELS -> PaperSheet({ sheet = Sheet.NONE }) {
             WheelsSheet(
@@ -299,13 +299,15 @@ private fun PaperSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun OptionsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit) {
+private fun OptionsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit, onHear: (WheelSound) -> Unit) {
     val options = wheel?.options.orEmpty()
     val type = MaterialTheme.typography
     val ink = Arsenal.colors.ink
     var typed by rememberSaveable { mutableStateOf("") }
     // The option whose colours are open.
     var painting by rememberSaveable { mutableStateOf(-1) }
+    // The option whose sounds are open.
+    var tuning by rememberSaveable { mutableStateOf(-1) }
     fun add() {
         val option = typed.trim()
         if (option.isEmpty() || options.size >= MAX_OPTIONS) return
@@ -326,12 +328,17 @@ private fun OptionsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Swatch(color, "Colour of $option: ${wheelPalette[color].first}", false) {
                         painting = if (painting == i) -1 else i
+                        tuning = -1
                     }
                     Text(option, Modifier.weight(1f), style = type.bodyLarge)
+                    Chip(wheel.soundFor(i).label, tuning == i) {
+                        tuning = if (tuning == i) -1 else i
+                        painting = -1
+                    }
                     Box(
                         Modifier
                             .size(48.dp)
-                            .clickable(role = Role.Button) { painting = -1; onEdit { it.without(i) } }
+                            .clickable(role = Role.Button) { painting = -1; tuning = -1; onEdit { it.without(i) } }
                             .semantics { contentDescription = "Remove $option" },
                         contentAlignment = Alignment.Center,
                     ) { Icon(painterResource(DesignR.drawable.ic_ui_close), contentDescription = null, Modifier.size(20.dp), tint = ink) }
@@ -340,6 +347,18 @@ private fun OptionsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit) {
                     FlowRow {
                         wheelPalette.forEachIndexed { c, (name, _) ->
                             Swatch(c, name, c == color) { painting = -1; onEdit { it.recolored(i, c) } }
+                        }
+                    }
+                }
+                // Picking one plays it.
+                if (tuning == i) {
+                    FlowRow(Modifier.padding(Arsenal.tight), horizontalArrangement = Arrangement.spacedBy(Arsenal.tight)) {
+                        WheelSound.entries.forEach { sound ->
+                            Chip(sound.label, sound == wheel.soundFor(i)) {
+                                tuning = -1
+                                onEdit { it.withSound(i, sound) }
+                                onHear(sound)
+                            }
                         }
                     }
                 }
@@ -406,7 +425,10 @@ private fun SettingsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit, onH
     }
     val size = wheel?.textSize ?: 3
     Setting("Text size", size, 1..7, { "${(wheelTextScale(it) * 100).roundToInt()}%" }) { v -> onEdit { it.copy(textSize = v) } }
-    Setting("Spin length", wheel?.seconds ?: DEFAULT_SECONDS, 2..12, { "$it seconds, then a slow finish" }) { v -> onEdit { it.copy(seconds = v) } }
+    val length = SpinLength.of(wheel?.seconds ?: DEFAULT_SECONDS).ordinal
+    Setting("Spin length", length, SpinLength.entries.indices, { SpinLength.entries[it].label }) { v ->
+        onEdit { it.copy(seconds = SpinLength.entries[v].seconds) }
+    }
     Setting("Speed", wheel?.speed ?: DEFAULT_SPEED, 1..5, { listOf("Lazy", "Easy", "Lively", "Fast", "Wild")[it - 1] }) { v ->
         onEdit { it.copy(speed = v) }
     }

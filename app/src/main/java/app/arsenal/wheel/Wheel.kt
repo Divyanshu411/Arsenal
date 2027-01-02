@@ -3,18 +3,18 @@ package app.arsenal.wheel
 import kotlinx.serialization.Serializable
 import java.security.SecureRandom
 import java.util.Random
+import kotlin.math.abs
+import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
 const val MIN_OPTIONS = 2
 const val MAX_OPTIONS = 50
-/** Repeating options stops here, so names stay readable. */
-const val MAX_SLICES = 100
-private const val MAX_REPEATS = 10
+private const val MAX_REPEATS = 40
 const val DEFAULT_SECONDS = 12
 const val DEFAULT_SPEED = 5
 /** Names at 100% are drawn this much over their slice's own size. */
-private const val NAME_SIZE = 1.5f
+private const val NAME_SIZE = 1.875f
 /** Colours handed out on their own; the rest of the palette is only picked by hand. */
 private const val AUTO_COLORS = 6
 
@@ -29,7 +29,7 @@ data class Wheel(
     val options: List<String>,
     /** A palette place for each option; missing ones are given out in turn. */
     val colors: List<Int> = emptyList(),
-    /** As many as fit, unless turned down. */
+    /** The most there are, unless turned down. */
     val repeats: Int = MAX_REPEATS,
     val seconds: Int = DEFAULT_SECONDS,
     /** 1 slow to 5 fast. */
@@ -37,6 +37,8 @@ data class Wheel(
     /** 1 small to 7 large; 3 is the normal size. */
     val textSize: Int = 3,
     val sound: WheelSound = WheelSound.TADA,
+    /** A sound of its own for an option; the others have [sound]. */
+    val sounds: List<WheelSound?> = emptyList(),
     /** Spins that ran to a pick. */
     val spins: Int = 0,
     /** When the last of them ended, in epoch milliseconds. */
@@ -54,7 +56,8 @@ fun Wheel.withDefaultSettings(): Wheel =
 
 /** The names' size in sp, on slices [slice] degrees wide. */
 fun wheelFontSize(slice: Float, textSize: Int): Float =
-    (slice * 0.45f).coerceIn(7f, 16f) * NAME_SIZE * wheelTextScale(textSize)
+    // Twice the slice's degrees is about as tall as a name can be without running into the next.
+    min((slice * 0.45f).coerceIn(7f, 16f) * NAME_SIZE * wheelTextScale(textSize), slice * 2f)
 
 fun Wheel.colorIndex(option: Int): Int = colors.getOrNull(option)
     ?: (option % AUTO_COLORS).let { if (it == 0 && option > 0 && option == options.lastIndex) 1 else it }
@@ -71,17 +74,36 @@ fun Wheel.withOption(option: String): Wheel {
 fun Wheel.without(option: Int): Wheel = copy(
     options = options.filterIndexed { i, _ -> i != option },
     colors = allColors().filterIndexed { i, _ -> i != option },
+    sounds = sounds.filterIndexed { i, _ -> i != option },
 )
 
 fun Wheel.recolored(option: Int, color: Int): Wheel =
     copy(colors = allColors().mapIndexed { i, old -> if (i == option) color else old })
 
-fun maxRepeats(options: Int): Int =
-    if (options == 0) 1 else (MAX_SLICES / options).coerceIn(1, MAX_REPEATS)
+fun Wheel.soundFor(option: Int): WheelSound = sounds.getOrNull(option) ?: sound
+
+fun Wheel.withSound(option: Int, sound: WheelSound): Wheel =
+    copy(sounds = List(options.size) { if (it == option) sound else sounds.getOrNull(it) })
+
+fun maxRepeats(options: Int): Int = if (options == 0) 1 else MAX_REPEATS
 
 /** The option on each slice, going round the options as often as asked. */
 fun Wheel.slices(): List<Int> =
     List(options.size * repeats.coerceIn(1, maxRepeats(options.size))) { it % options.size }
+
+/** The spin lengths offered, by name. */
+enum class SpinLength(val label: String, val seconds: Int) {
+    QUICK("Quick", 2),
+    SHORT("Short", 4),
+    MEDIUM("Medium", 7),
+    LONG("Long", 9),
+    EPIC("Epic", 12);
+
+    companion object {
+        /** The nearest named length, for wheels saved with any number of seconds. */
+        fun of(seconds: Int): SpinLength = entries.minBy { abs(it.seconds - seconds) }
+    }
+}
 
 /** Whole turns before stopping. */
 fun Wheel.turns(): Int = (seconds * speed * 0.45f).roundToInt().coerceAtLeast(2)
@@ -91,11 +113,17 @@ private const val CRAWL_SECONDS = 3
 
 fun Wheel.spinMillis(): Int = (seconds + CRAWL_SECONDS) * 1000
 
+/** The higher, the longer a spin crawls at its end. */
+private const val DRAG = 1.6f
+
 /**
- * How much of a spin is behind at [time], both 0 to 1: fast off the flick, then slower and slower
- * until it barely moves, as against friction.
+ * How much of a spin is behind at [time], both 0 to 1: it holds its speed off the flick, slows more
+ * and more, then creeps to its stop.
  */
-fun spinProgress(time: Float): Float = 1f - (1f - time).pow(2.5f)
+fun spinProgress(time: Float): Float {
+    val left = 1f - time
+    return 1f - left.pow(DRAG + 1f) * (1f + DRAG / 2f * time)
+}
 
 private val secure = SecureRandom()
 
