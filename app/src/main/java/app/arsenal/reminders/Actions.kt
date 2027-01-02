@@ -16,12 +16,14 @@ private const val SOON_DAYS = 30L
 
 private fun DoseLog.isFor(dose: Dose) = medicineId == dose.medicineId && due == dose.due.toString()
 private fun Snooze.isFor(dose: Dose) = medicineId == dose.medicineId && due == dose.due.toString()
+private fun Nag.isFor(dose: Dose) = medicineId == dose.medicineId && due == dose.due.toString()
 
 /** Marks a dose. Doing it twice changes nothing; changing Taken to Skipped gives the stock back. */
 fun record(data: AppData, dose: Dose, status: DoseStatus, now: LocalDateTime): AppData {
     val snoozes = data.snoozes.filterNot { it.isFor(dose) }
     val old = data.log.firstOrNull { it.isFor(dose) }
-    if (old?.status == status) return data.copy(snoozes = snoozes)
+    val nags = data.nags.filterNot { it.isFor(dose) }
+    if (old?.status == status) return data.copy(snoozes = snoozes, nags = nags)
 
     val medicine = data.medicines.firstOrNull { it.id == dose.medicineId }
     val stock = medicine?.stock
@@ -35,16 +37,19 @@ fun record(data: AppData, dose: Dose, status: DoseStatus, now: LocalDateTime): A
     val log = (data.log.filterNot { it.isFor(dose) } + DoseLog(dose.medicineId, dose.due.toString(), status, used))
         .filter { LocalDateTime.parse(it.due).toLocalDate() >= keepFrom }
 
-    return data.copy(medicines = medicines, log = log, snoozes = snoozes)
+    return data.copy(medicines = medicines, log = log, snoozes = snoozes, nags = nags)
 }
 
-fun snooze(data: AppData, dose: Dose, now: LocalDateTime, minutes: Long = 10): AppData {
+fun snooze(data: AppData, dose: Dose, now: LocalDateTime, minutes: Long = 15): AppData {
     if (data.log.any { it.isFor(dose) }) return data
     val until = now.plusMinutes(minutes).truncatedTo(ChronoUnit.MINUTES)
     val others = data.snoozes.filterNot {
         it.isFor(dose) || LocalDateTime.parse(it.until) < now.minusDays(1)
     }
-    return data.copy(snoozes = others + Snooze(dose.medicineId, dose.due.toString(), until.toString()))
+    return data.copy(
+        snoozes = others + Snooze(dose.medicineId, dose.due.toString(), until.toString()),
+        nags = data.nags.filterNot { it.isFor(dose) },
+    )
 }
 
 /** Stops the reminder; the medicine stays in storage and what was taken stays in the calendar. */
@@ -162,13 +167,16 @@ fun nextDose(doses: List<Pair<Dose, TodayState>>): Pair<Dose, TodayState>? =
     listOf(TodayState.DUE, TodayState.MISSED, TodayState.UPCOMING)
         .firstNotNullOfOrNull { state -> doses.firstOrNull { it.second == state } }
 
-/** Takes a mark back and returns the stock it used. */
-fun unmark(data: AppData, dose: Dose): AppData {
+/** Takes a mark back, returns the stock it used and, unless a newer dose is due, rings again. */
+fun unmark(data: AppData, dose: Dose, now: LocalDateTime = LocalDateTime.now()): AppData {
     val old = data.log.firstOrNull { it.isFor(dose) } ?: return data
     val medicines = data.medicines.map {
         if (it.id == dose.medicineId && it.stock != null) it.copy(stock = it.stock + old.used) else it
     }
-    return data.copy(medicines = medicines, log = data.log.filterNot { it.isFor(dose) })
+    val undone = data.copy(medicines = medicines, log = data.log.filterNot { it.isFor(dose) })
+    val replaced = doses(data, dose.due.toLocalDate(), now.toLocalDate())
+        .any { it.medicineId == dose.medicineId && it.due > dose.due && it.due <= now }
+    return if (dose.due > now || replaced) undone else rang(undone, listOf(Due.DoseDue(dose, dose.due)), now)
 }
 
 /** An editor left open must not put back a stock that a dose has lowered meanwhile. */

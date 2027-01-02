@@ -42,8 +42,13 @@ private fun announceDue(context: Context, now: LocalDateTime) {
     // Nothing is known about what is due, so say so rather than go quiet.
     if (store.damaged) return announceDamaged(context)
     val data = store.data.value
-    catchUp(data, data.lastFired?.let(LocalDateTime::parse), now).forEach { announce(context, data, it) }
-    if (!store.update { it.copy(lastFired = now.toString()) }) announceUnsaved(context)
+    val due = catchUp(data, data.lastFired?.let(LocalDateTime::parse), now)
+    // A newer dose takes the place of an older one's notification.
+    liveNags(data)
+        .filter { nag -> due.any { it is Due.DoseDue && it.dose.medicineId == nag.medicineId } }
+        .forEach { cancelDoseNotification(context, Dose(it.medicineId, LocalDateTime.parse(it.due))) }
+    due.forEach { announce(context, data, it) }
+    if (!store.update { rang(it, due, now).copy(lastFired = now.toString()) }) announceUnsaved(context)
 }
 
 /**

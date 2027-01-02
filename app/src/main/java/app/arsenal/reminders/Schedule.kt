@@ -20,6 +20,9 @@ private const val CATCH_UP_HOURS = 12L
 private const val NOTICE_CATCH_UP_HOURS = 24L * 7
 private const val SOON_DAYS = 2L
 private const val LOOK_AHEAD_DAYS = 400L
+private const val REPEAT_MINUTES = 5L
+
+private fun repeatAt(now: LocalDateTime) = now.plusMinutes(REPEAT_MINUTES).truncatedTo(ChronoUnit.MINUTES)
 
 fun minuteOfDay(date: LocalDate, minute: Int): LocalDateTime = date.atTime(minute / 60, minute % 60)
 
@@ -107,15 +110,61 @@ fun dueBetween(data: AppData, after: LocalDateTime, upTo: LocalDateTime): List<D
 fun catchUpStart(lastFired: LocalDateTime?, now: LocalDateTime, hours: Long = CATCH_UP_HOURS): LocalDateTime =
     lastFired?.coerceIn(now.minusHours(hours), now) ?: now
 
-/** What to announce now. Old doses are dropped after 12 hours, events and expiry after a week. */
+/** The repeats whose dose is unmarked and still on its medicine's schedule. */
+fun liveNags(data: AppData): List<Nag> {
+    val logged = data.log.map { it.medicineId to it.due }.toSet()
+    return data.nags.filter { nag ->
+        val medicine = data.medicines.firstOrNull { it.id == nag.medicineId && !it.finished }
+        val schedule = medicine?.schedule ?: return@filter false
+        val due = LocalDateTime.parse(nag.due)
+        (nag.medicineId to nag.due) !in logged &&
+            due >= LocalDateTime.parse(schedule.since) &&
+            due.hour * 60 + due.minute in schedule.times
+    }
+}
+
+/**
+ * Remembers to ring the [announced] doses again. A newer dose of a medicine ends the repeats and
+ * snoozes of the older ones.
+ */
+fun rang(data: AppData, announced: List<Due>, now: LocalDateTime): AppData {
+    val doses = announced.filterIsInstance<Due.DoseDue>().map { it.dose }
+    val ids = doses.map { it.medicineId }.toSet()
+    val again = doses.map { Nag(it.medicineId, it.due.toString(), repeatAt(now).toString()) }
+    return data.copy(
+        nags = liveNags(data).filterNot { it.medicineId in ids } + again,
+        snoozes = data.snoozes.filterNot { s ->
+            doses.any { it.medicineId == s.medicineId && LocalDateTime.parse(s.due) < it.due }
+        },
+    )
+}
+
+/**
+ * What to announce now. Old doses are dropped after 12 hours, events and expiry after a week.
+ * Repeats go on however old they are, and only the newest dose of a medicine rings.
+ */
 fun catchUp(data: AppData, lastFired: LocalDateTime?, now: LocalDateTime): List<Due> {
     val doses = dueBetween(data, catchUpStart(lastFired, now), now).filterIsInstance<Due.DoseDue>()
     val others = dueBetween(data, catchUpStart(lastFired, now, NOTICE_CATCH_UP_HOURS), now)
         .filterNot { it is Due.DoseDue }
-    return (doses + others).sortedBy { it.at }
+    val nags = liveNags(data).map {
+        Due.DoseDue(Dose(it.medicineId, LocalDateTime.parse(it.due)), LocalDateTime.parse(it.at))
+    }
+    val ringing = doses.filterIsInstance<Due.DoseDue>() + nags.filter { it.at <= now }
+    val newest = (ringing + nags).groupBy { it.dose.medicineId }
+        .mapValues { (_, all) -> all.maxOf { it.dose.due } }
+    val due = ringing.filter { it.dose.due == newest[it.dose.medicineId] }.distinctBy { it.dose }
+    return (due + others).sortedBy { it.at }
 }
 
 fun nextAlarm(data: AppData, now: LocalDateTime): LocalDateTime? {
+    // A repeat already past could not be saved as rung: wait, rather than ring without pause.
+    val repeat = liveNags(data).map { LocalDateTime.parse(it.at) }
+        .minOfOrNull { if (it > now) it else repeatAt(now) }
+    return listOfNotNull(repeat, nextScheduled(data, now)).minOrNull()
+}
+
+private fun nextScheduled(data: AppData, now: LocalDateTime): LocalDateTime? {
     val end = now.plusDays(LOOK_AHEAD_DAYS)
     // The next thing is nearly always close, so the long search is seldom needed.
     (dueBetween(data, now, now.plusDays(SOON_DAYS)).firstOrNull() ?: dueBetween(data, now, end).firstOrNull())

@@ -90,6 +90,10 @@ data class DoseLog(val medicineId: String, val due: String, val status: DoseStat
 @Serializable
 data class Snooze(val medicineId: String, val due: String, val until: String)
 
+/** A dose that has rung and is not answered yet; it rings again at [at]. */
+@Serializable
+data class Nag(val medicineId: String, val due: String, val at: String)
+
 @Serializable
 data class AppData(
     val version: Int = 1,
@@ -102,6 +106,7 @@ data class AppData(
     val products: List<Product> = emptyList(),
     /** How often prices are checked. */
     val priceHours: Int = 6,
+    val nags: List<Nag> = emptyList(),
 )
 
 private val json = Json {
@@ -141,6 +146,10 @@ private fun check(data: AppData) {
     data.snoozes.forEach {
         LocalDateTime.parse(it.due)
         LocalDateTime.parse(it.until)
+    }
+    data.nags.forEach {
+        LocalDateTime.parse(it.due)
+        LocalDateTime.parse(it.at)
     }
     data.lastFired?.let(LocalDateTime::parse)
     require(data.priceHours >= 1)

@@ -47,8 +47,8 @@ class ActionsTest {
         assertTrue(d.snoozes.isEmpty())
     }
 
-    @Test fun snoozeIsTenMinutesFromNow() =
-        assertEquals("2026-01-02T09:15", snooze(data, dose, now).snoozes.single().until)
+    @Test fun snoozeIsFifteenMinutesFromNow() =
+        assertEquals("2026-01-02T09:20", snooze(data, dose, now).snoozes.single().until)
 
     @Test fun oldLogIsDropped() {
         val old = data.copy(log = listOf(DoseLog("m", "2023-11-01T09:00", TAKEN)))
