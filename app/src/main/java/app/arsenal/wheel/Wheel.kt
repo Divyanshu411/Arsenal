@@ -10,7 +10,7 @@ import kotlin.math.roundToInt
 
 const val MIN_OPTIONS = 2
 const val MAX_OPTIONS = 50
-private const val MAX_REPEATS = 40
+const val MAX_REPEATS = 40
 const val DEFAULT_SECONDS = 12
 const val DEFAULT_SPEED = 5
 /** Names at 100% are drawn this much over their slice's own size. */
@@ -85,11 +85,9 @@ fun Wheel.soundFor(option: Int): WheelSound = sounds.getOrNull(option) ?: sound
 fun Wheel.withSound(option: Int, sound: WheelSound): Wheel =
     copy(sounds = List(options.size) { if (it == option) sound else sounds.getOrNull(it) })
 
-fun maxRepeats(options: Int): Int = if (options == 0) 1 else MAX_REPEATS
-
 /** The option on each slice, going round the options as often as asked. */
 fun Wheel.slices(): List<Int> =
-    List(options.size * repeats.coerceIn(1, maxRepeats(options.size))) { it % options.size }
+    List(options.size * repeats.coerceIn(1, MAX_REPEATS)) { it % options.size }
 
 /** The spin lengths offered, by name. */
 enum class SpinLength(val label: String, val seconds: Int) {
@@ -109,7 +107,7 @@ enum class SpinLength(val label: String, val seconds: Int) {
 fun Wheel.turns(): Int = (seconds * speed * 0.45f).roundToInt().coerceAtLeast(2)
 
 /** Added to the set spin length, for the wheel to crawl to its stop. */
-private const val CRAWL_SECONDS = 3
+private const val CRAWL_SECONDS = 10
 
 fun Wheel.spinMillis(): Int = (seconds + CRAWL_SECONDS) * 1000
 

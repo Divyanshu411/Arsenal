@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -113,8 +114,13 @@ fun WheelDial(
             drawCircle(c.shadow, radius, center + Offset(DROP.toPx(), DROP.toPx()))
             drawCircle(c.surface, radius)
         }
-        // Turned as a finished layer, so a spin draws nothing again.
-        Canvas(Modifier.fillMaxSize().graphicsLayer { rotationZ = rotation() }) {
+        // Painted once into a picture of its own, which a spin only turns.
+        Canvas(
+            Modifier.fillMaxSize().graphicsLayer {
+                rotationZ = rotation()
+                compositingStrategy = CompositingStrategy.Offscreen
+            },
+        ) {
             val count = names.size
             if (count < MIN_OPTIONS) return@Canvas
             val radius = dialRadius()
