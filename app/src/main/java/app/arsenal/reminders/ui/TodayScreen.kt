@@ -91,7 +91,7 @@ fun DosePanel(
         if (markable) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (state != TodayState.TAKEN) {
-                    InkButton("Taken", { once { markDose(context, dose, DoseStatus.TAKEN) } }, icon = DesignR.drawable.ic_ui_check)
+                    InkButton("Take", { once { markDose(context, dose, DoseStatus.TAKEN) } }, color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_box)
                 }
                 if (state != TodayState.SKIPPED) {
                     InkButton("Skip", { once { markDose(context, dose, DoseStatus.SKIPPED) } }, color = Arsenal.colors.surface, icon = DesignR.drawable.ic_ui_skip)

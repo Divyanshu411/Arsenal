@@ -240,14 +240,14 @@ private const val LIST_TOP = 39
 private const val LIST_RIGHT = 14
 private const val LIST_BOTTOM = 14
 
-/** Every dose still to take, each with its own button. */
+/** Today's doses, each still to take with its own button, and those taken marked so. */
 private fun medicine(
     context: Context, @Suppress("UNUSED_PARAMETER") id: Int, width: Int, height: Int, data: AppData?,
     now: LocalDateTime,
 ): RemoteViews {
     val painter = Painter(context, width, height)
     val list = data?.let { medicineList(it, now) }
-    val rows = list?.toTake.orEmpty().mapNotNull { item ->
+    val rows = list?.rows.orEmpty().mapNotNull { item ->
         data?.medicines?.firstOrNull { it.id == item.dose.medicineId }?.let { item to it }
     }
     val allTaken = list != null && list.total > 0 && list.taken == list.total
@@ -255,14 +255,13 @@ private fun medicine(
         val body = when {
             list == null -> DAMAGED
             list.total == 0 -> "Nothing today"
-            allTaken -> "All taken"
             else -> "Done for today"
         }
-        painter.message("Medicine", body, if (allTaken) painter.leaf else painter.yellow)
+        painter.message("Medicine", body, painter.yellow)
     } else {
         with(painter) {
-            val due = rows.any { it.first.state != TodayState.UPCOMING }
-            frame(if (due) red else sky, 30f)
+            val due = rows.any { it.first.state == TodayState.DUE || it.first.state == TodayState.MISSED }
+            frame(if (due) red else if (allTaken) leaf else sky, 30f)
             text("Medicine", panel.left + 10, panel.top + 15, 16f, onAccent)
             text(
                 "${list!!.taken} of ${list.total} taken", panel.right - 10, panel.top + 15, 11f, onAccent,
@@ -329,7 +328,8 @@ private fun doseRow(context: Context, width: Int, item: ToTake, medicine: Medici
     val painter = Painter(context, width, DOSE_ROW.toInt(), maxDensity = 2.5f)
     val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm a"
     val time = item.ringsAt.toLocalTime().format(DateTimeFormatter.ofPattern(pattern, Locale.ENGLISH))
-    val waiting = item.state == TodayState.UPCOMING
+    val taken = item.state == TodayState.TAKEN
+    val late = item.state == TodayState.DUE || item.state == TodayState.MISSED
     val note = when {
         item.state == TodayState.MISSED -> "Missed $time"
         item.state == TodayState.DUE -> "Now $time"
@@ -342,19 +342,28 @@ private fun doseRow(context: Context, width: Int, item: ToTake, medicine: Medici
         icon(formIcon(medicine.form), 6f, 12f, 32f)
         text(medicine.name, 44f, 19f, 15f, max = room)
         text(
-            "$note · ${doseLine(medicine)}", 44f, 38f, 10f, if (waiting) muted else red, room,
+            "$note · ${doseLine(medicine)}", 44f, 38f, 10f, if (late) red else muted, room,
             monospaced = true,
         )
-        box(button, if (waiting) surface else leaf, offset = 3f)
-        text(
-            "✓ Taken", button.centerX(), button.centerY(), 14f, if (waiting) ink else onAccent,
-            button.width() - 8, align = Paint.Align.CENTER, fit = true,
-        )
+        if (taken) {
+            // Flat and green: it says what has happened, not what can be pressed.
+            box(button, leaf)
+            text(
+                "✓ Taken", button.centerX(), button.centerY(), 14f, onAccent,
+                button.width() - 8, align = Paint.Align.CENTER, fit = true,
+            )
+        } else {
+            box(button, surface, offset = 3f)
+            val empty = RectF(button.left + 12, button.centerY() - 6, button.left + 24, button.centerY() + 6)
+            box(empty, surface, corner = 2f)
+            text("Take", empty.right + 8, button.centerY(), 14f, ink, button.right - empty.right - 12, fit = true)
+        }
         line(0f, DOSE_ROW - 0.75f, width.toFloat(), DOSE_ROW - 0.75f, width = 1.5f)
     }
     return RemoteViews(context.packageName, R.layout.widget_dose_row).apply {
         setImageViewBitmap(R.id.widget_picture, painter.bitmap)
         setContentDescription(R.id.widget_picture, "${medicine.name}, $note, ${doseLine(medicine)}")
-        setContentDescription(R.id.widget_button, "${context.getString(R.string.widget_take)}: ${medicine.name}")
+        val label = context.getString(if (taken) R.string.widget_taken else R.string.widget_take)
+        setContentDescription(R.id.widget_button, "$label: ${medicine.name}")
     }
 }

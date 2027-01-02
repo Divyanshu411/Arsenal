@@ -12,8 +12,8 @@ import java.time.LocalDateTime
 /** A dose on the medicine widget; [ringsAt] is later than it was due when snoozed. */
 data class ToTake(val dose: Dose, val state: TodayState, val ringsAt: LocalDateTime)
 
-/** Every dose still to take, earliest first, and how far the day has got. */
-data class MedicineList(val toTake: List<ToTake>, val taken: Int, val total: Int)
+/** Today's doses that are still to take or taken, earliest first, and how far the day has got. */
+data class MedicineList(val rows: List<ToTake>, val taken: Int, val total: Int)
 
 private fun ringsAt(data: AppData, dose: Dose): LocalDateTime =
     data.snoozes.firstOrNull { it.medicineId == dose.medicineId && it.due == dose.due.toString() }
@@ -22,8 +22,12 @@ private fun ringsAt(data: AppData, dose: Dose): LocalDateTime =
 fun medicineList(data: AppData, now: LocalDateTime): MedicineList {
     val doses = today(data, now)
     val open = setOf(TodayState.DUE, TodayState.MISSED, TodayState.UPCOMING)
+    // Last night's doses are listed only while they can still be taken.
+    val listed = doses.filter { (dose, state) ->
+        state in open || state == TodayState.TAKEN && dose.due.toLocalDate() == now.toLocalDate()
+    }
     return MedicineList(
-        doses.filter { it.second in open }.map { (dose, state) -> ToTake(dose, state, ringsAt(data, dose)) },
+        listed.map { (dose, state) -> ToTake(dose, state, ringsAt(data, dose)) },
         doses.count { it.second == TodayState.TAKEN },
         doses.size,
     )
