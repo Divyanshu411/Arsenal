@@ -240,13 +240,13 @@ private fun MedicineTile(
             Label(state + " · " + timeText(context, next.first.due.toLocalTime()))
             Text(medicine.name, style = type.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (due) {
-                InkButton("Taken", {
+                InkButton("Take", {
                     // The tile moves on to the next dose; a double tap must not mark that too.
                     if (SystemClock.uptimeMillis() - marked > 1000) {
                         marked = SystemClock.uptimeMillis()
                         markDose(context, next.first, DoseStatus.TAKEN)
                     }
-                }, icon = DesignR.drawable.ic_ui_check)
+                }, color = colors.surface, icon = DesignR.drawable.ic_ui_box)
             }
         } else {
             Label("Medicine")

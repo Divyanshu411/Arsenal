@@ -5,8 +5,9 @@
     <string name="widget_events">Events</string>
     <string name="widget_events_hint">What is coming up</string>
     <string name="widget_medicine">Medicine</string>
-    <string name="widget_medicine_hint">Every dose still to take, each with a Taken button</string>
-    <string name="widget_take">Taken</string>
+    <string name="widget_medicine_hint">Today\'s doses, each with a Take button</string>
+    <string name="widget_take">Take</string>
+    <string name="widget_taken">Taken</string>
     <string name="widget_pick">Choose the event</string>
     <string name="north">N</string>
     <string name="northeast">NE</string>

@@ -142,7 +142,7 @@ fun announce(context: Context, data: AppData, due: Due) {
                     .setAutoCancel(false)
                     .setShowWhen(true)
                     .setWhen(due.dose.due.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
-                    .addAction(action(context, due.dose, ACTION_TAKEN, "Taken"))
+                    .addAction(action(context, due.dose, ACTION_TAKEN, "Take"))
                     .addAction(action(context, due.dose, ACTION_SKIP, "Skip"))
                     .addAction(action(context, due.dose, ACTION_SNOOZE, "Snooze 15 min")),
                 m.id,

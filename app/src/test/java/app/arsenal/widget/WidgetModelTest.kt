@@ -34,23 +34,38 @@ class WidgetModelTest {
                 Dose("n", at("2026-01-02T12:00")) to TodayState.DUE,
                 Dose("m", at("2026-01-02T21:00")) to TodayState.UPCOMING,
             ),
-            list.toTake.map { it.dose to it.state },
+            list.rows.map { it.dose to it.state },
         )
         assertEquals(0 to 3, list.taken to list.total)
     }
 
-    @Test fun takenAndSkippedDosesLeaveTheList() {
+    @Test fun takenDosesStayInPlaceAndSkippedOnesLeave() {
         val logged = data.copy(
             log = listOf(DoseLog("m", "2026-01-02T09:00", TAKEN), DoseLog("n", "2026-01-02T12:00", SKIPPED)),
         )
         val list = medicineList(logged, at("2026-01-02T13:00"))
-        assertEquals(listOf(Dose("m", at("2026-01-02T21:00"))), list.toTake.map { it.dose })
+        assertEquals(
+            listOf(
+                Dose("m", at("2026-01-02T09:00")) to TodayState.TAKEN,
+                Dose("m", at("2026-01-02T21:00")) to TodayState.UPCOMING,
+            ),
+            list.rows.map { it.dose to it.state },
+        )
         assertEquals(1 to 3, list.taken to list.total)
+    }
+
+    @Test fun aDoseTakenLastNightIsNotListedToday() {
+        val logged = data.copy(log = listOf(DoseLog("m", "2026-01-02T21:00", TAKEN)))
+        val list = medicineList(logged, at("2026-01-03T07:00"))
+        assertEquals(
+            listOf(at("2026-01-03T09:00"), at("2026-01-03T12:00"), at("2026-01-03T21:00")),
+            list.rows.map { it.dose.due },
+        )
     }
 
     @Test fun aSnoozedDoseShowsWhenItRingsAgain() {
         val snoozed = data.copy(snoozes = listOf(Snooze("m", "2026-01-02T09:00", "2026-01-02T09:15")))
-        assertEquals(at("2026-01-02T09:15"), medicineList(snoozed, at("2026-01-02T09:05")).toTake.first().ringsAt)
+        assertEquals(at("2026-01-02T09:15"), medicineList(snoozed, at("2026-01-02T09:05")).rows.first().ringsAt)
     }
 
     private val events = AppData(
