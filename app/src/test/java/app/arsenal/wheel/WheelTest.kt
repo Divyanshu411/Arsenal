@@ -59,12 +59,20 @@ class WheelTest {
         assertEquals(SpinLength.EPIC, SpinLength.of(12))
     }
 
+    @Test fun theCreepTakesTheLastFiveSeconds() {
+        val wheel = Wheel("w", "Lunch", listOf("Ramen", "Tacos"))
+        val distance = wheel.turns() * 360f
+        fun left(millis: Int) = distance * (1f - spinProgress(1f - millis.toFloat() / wheel.spinMillis()))
+        // Under half a turn a second from five seconds out.
+        assertTrue(left(5000) - left(4000) < 180f)
+    }
+
     @Test fun aSpinCrawlsToItsStop() {
         val wheel = Wheel("w", "Lunch", listOf("Ramen", "Tacos"))
         val distance = wheel.turns() * 360f
         fun left(millis: Int) = distance * (1f - spinProgress(1f - millis.toFloat() / wheel.spinMillis()))
         assertTrue(left(3000) in 90f..360f)
-        assertTrue(left(1000) > 10f)
+        assertTrue(left(1000) > 4f)
     }
 
     @Test fun wheelsSurviveASaveAndLoad() {

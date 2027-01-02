@@ -27,11 +27,13 @@ class TickSound(context: Context) {
     private val sound = pool.load(context, R.raw.wheel_tick, 1)
     private var last = 0L
 
-    fun play() {
+    /** Plays unless the last one was only just now, and says whether it did. */
+    fun play(): Boolean {
         val now = SystemClock.elapsedRealtime()
-        if (now - last < MIN_GAP_MS) return
+        if (now - last < MIN_GAP_MS) return false
         last = now
         pool.play(sound, 1f, 1f, 1, 0, 1f)
+        return true
     }
 
     fun release() = pool.release()

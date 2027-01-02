@@ -56,6 +56,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -79,6 +80,7 @@ import app.arsenal.ui.Label
 import app.arsenal.ui.OnFill
 import app.arsenal.ui.Panel
 import app.arsenal.ui.paper
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
@@ -104,7 +106,8 @@ fun WheelScreen() {
     val wheel = data.wheels.firstOrNull { it.id == chosen } ?: data.wheels.firstOrNull()
     val options = wheel?.options.orEmpty()
     val resultSounds = rememberResultSounds(options.indices.map { wheel!!.soundFor(it) }.toSet())
-    val slices = wheel?.slices().orEmpty()
+    // Kept between frames: a new list would draw the whole wheel again while it turns.
+    val slices = remember(wheel) { wheel?.slices().orEmpty() }
     val ready = options.size >= MIN_OPTIONS
     val fillOf = { option: Int -> wheelPalette[wheel!!.colorIndex(option).mod(wheelPalette.size)].second }
 
@@ -128,13 +131,11 @@ fun WheelScreen() {
     val under by remember(slices) {
         derivedStateOf { if (slices.size >= MIN_OPTIONS) slices[indexAt(rotation.value, slices.size)] else -1 }
     }
-    val tick by remember(slices) {
-        derivedStateOf { if (slices.size >= MIN_OPTIONS) indexAt(rotation.value, slices.size) else -1 }
-    }
-    LaunchedEffect(tick) {
-        if (spinning) {
-            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            tickSound.play()
+    // A tick as each slice passes, watched here without composing the screen again.
+    LaunchedEffect(slices) {
+        if (slices.size < MIN_OPTIONS) return@LaunchedEffect
+        snapshotFlow { indexAt(rotation.value, slices.size) }.drop(1).collect {
+            if (spinning && tickSound.play()) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         }
     }
 
@@ -156,6 +157,9 @@ fun WheelScreen() {
             spinning = false
         }
     }
+
+    val names = remember(wheel) { slices.map { options[it] } }
+    val fills = remember(wheel) { slices.map(fillOf) }
 
     Column(
         Modifier.fillMaxSize().paper(page).safeDrawingPadding().padding(16.dp),
@@ -198,8 +202,8 @@ fun WheelScreen() {
 
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             WheelDial(
-                names = slices.map { options[it] },
-                fills = slices.map(fillOf),
+                names = names,
+                fills = fills,
                 textSize = wheel?.textSize ?: 3,
                 rotation = { rotation.value },
                 modifier = Modifier
@@ -405,7 +409,6 @@ private fun Swatch(color: Int, label: String, selected: Boolean, onClick: () -> 
 @OptIn(ExperimentalLayoutApi::class)
 private fun SettingsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit, onHear: (WheelSound) -> Unit) {
     val options = wheel?.options.orEmpty()
-    val most = maxRepeats(options.size)
     Label("Spin settings")
     Panel(Modifier.fillMaxWidth()) {
         Label("Result sound")
@@ -419,9 +422,9 @@ private fun SettingsSheet(wheel: Wheel?, onEdit: ((Wheel) -> Wheel) -> Unit, onH
             }
         }
     }
-    if (options.size >= MIN_OPTIONS && most > 1) {
-        val now = (wheel?.repeats ?: most).coerceIn(1, most)
-        Setting("Repeat slices", now, 1..most, { "× $it · ${options.size * it} slices" }) { v -> onEdit { it.copy(repeats = v) } }
+    if (options.size >= MIN_OPTIONS) {
+        val now = (wheel?.repeats ?: MAX_REPEATS).coerceIn(1, MAX_REPEATS)
+        Setting("Repeat slices", now, 1..MAX_REPEATS, { "× $it · ${options.size * it} slices" }) { v -> onEdit { it.copy(repeats = v) } }
     }
     val size = wheel?.textSize ?: 3
     Setting("Text size", size, 1..7, { "${(wheelTextScale(it) * 100).roundToInt()}%" }) { v -> onEdit { it.copy(textSize = v) } }
