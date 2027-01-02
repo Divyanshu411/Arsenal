@@ -51,6 +51,9 @@ private fun DrawScope.polar(degrees: Float, distance: Float): Offset {
 /** How far the hard shadow falls, and how far the pointer stands above the rim. */
 private val DROP = 7.dp
 
+/** The width of the outline round the wheel. */
+private val RIM = 6.dp
+
 /** Room for the shadow on the right and the pointer on top. */
 private fun DrawScope.dialRadius() = (size.minDimension - DROP.toPx() * 2) / 2
 
@@ -107,8 +110,10 @@ fun WheelDial(
             val slice = 360f / count
             val corner = Offset(center.x - radius, center.y - radius)
             val square = Size(radius * 2, radius * 2)
-            val room = (radius * 0.64f).toInt().coerceAtLeast(1)
-            val fontSize = ((slice * 0.45f).coerceIn(7f, 16f) * wheelTextScale(textSize)).sp
+            // Names start just inside the rim and stop short of the hub.
+            val inset = RIM.toPx() + 3.dp.toPx()
+            val room = (radius * 0.81f - inset).toInt().coerceAtLeast(1)
+            val fontSize = wheelFontSize(slice, textSize).sp
             val style = type.copy(color = c.onAccent, fontSize = fontSize, lineHeight = fontSize)
             fills.forEachIndexed { i, fill ->
                 drawArc(fill, -90f + i * slice, slice, useCenter = true, topLeft = corner, size = square)
@@ -125,14 +130,14 @@ fun WheelDial(
                 )
                 // Turned half round, so a name starts at the rim and reads in towards the middle.
                 rotate(90f + (i + 0.5f) * slice) {
-                    val rimEnd = center.x - radius * 0.83f
+                    val rimEnd = center.x - radius + inset
                     drawText(text, topLeft = Offset(rimEnd, center.y - text.size.height / 2))
                 }
             }
         }
         Canvas(Modifier.fillMaxSize()) {
             val drop = DROP.toPx()
-            val rim = 6.dp.toPx()
+            val rim = RIM.toPx()
             val radius = dialRadius()
             val disc = Rect(center, radius)
 
@@ -164,7 +169,7 @@ fun WheelDial(
             val wedge = Path().apply {
                 moveTo(center.x - half, top - drop)
                 lineTo(center.x + half, top - drop)
-                lineTo(center.x, top + 22.dp.toPx())
+                lineTo(center.x, top + RIM.toPx() + 2.dp.toPx())
                 close()
             }
             drawPath(wedge, c.line)

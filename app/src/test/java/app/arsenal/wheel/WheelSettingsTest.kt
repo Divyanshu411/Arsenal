@@ -51,14 +51,40 @@ class WheelSettingsTest {
     }
 
     @Test fun longerAndFasterSpinsTurnMore() {
-        assertEquals(5, wheel(2).turns())
-        assertTrue(wheel(2).copy(seconds = 8).turns() > wheel(2).turns())
-        assertTrue(wheel(2).copy(speed = 5).turns() > wheel(2).turns())
+        val middling = wheel(2).copy(seconds = 4, speed = 3)
+        assertEquals(5, middling.turns())
+        assertTrue(middling.copy(seconds = 8).turns() > middling.turns())
+        assertTrue(middling.copy(speed = 5).turns() > middling.turns())
         assertEquals(2, wheel(2).copy(seconds = 2, speed = 1).turns())
     }
 
     @Test fun settingsSurviveASaveAndLoad() {
         val data = AppData(wheels = listOf(wheel(2).recolored(0, 7).copy(repeats = 3, seconds = 9, speed = 1)))
         assertEquals(data, decode(encode(data)))
+    }
+
+    @Test fun aNewWheelRepeatsSpinsAndSpeedsTheMost() {
+        val w = Wheel("w", "W", listOf("a", "b", "c"))
+        assertEquals(30, w.slices().size)
+        assertEquals(12, w.seconds)
+        assertEquals(5, w.speed)
+        assertEquals(3, w.textSize)
+    }
+
+    @Test fun wheelsSavedBeforeMoveToTheNewSettings() {
+        val old = """{"version":1,"wheels":[{"id":"w","name":"Lunch","options":["a","b"],"repeats":1,"seconds":4,"speed":3,"textSize":5,"spins":7}]}"""
+        val w = decode(old)!!.wheels.single()
+        assertEquals(listOf(10, 12, 5, 3, 7), listOf(w.repeats, w.seconds, w.speed, w.textSize, w.spins))
+    }
+
+    @Test fun settingsChosenAfterwardsAreKept() {
+        val data = AppData(wheels = listOf(wheel(2).copy(repeats = 1, seconds = 4, speed = 3, textSize = 5)))
+        assertEquals(data, decode(encode(data)))
+    }
+
+    @Test fun namesAreHalfAsBigAgain() {
+        assertEquals(24f, wheelFontSize(slice = 180f, textSize = 3), 0.01f)
+        assertEquals(10.5f, wheelFontSize(slice = 10f, textSize = 3), 0.01f)
+        assertEquals(48f, wheelFontSize(slice = 180f, textSize = 7), 0.01f)
     }
 }

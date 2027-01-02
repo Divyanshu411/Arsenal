@@ -2,6 +2,7 @@ package app.arsenal.reminders
 
 import app.arsenal.tracker.Product
 import app.arsenal.wheel.Wheel
+import app.arsenal.wheel.withDefaultSettings
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -107,6 +108,8 @@ data class AppData(
     /** How often prices are checked. */
     val priceHours: Int = 6,
     val nags: List<Nag> = emptyList(),
+    /** Missing from files saved before the wheel's settings changed. */
+    val wheelDefaults: Int = 1,
 )
 
 private val json = Json {
@@ -120,7 +123,8 @@ fun encode(data: AppData): String = json.encodeToString(AppData.serializer(), da
 fun decode(text: String): AppData? = runCatching {
     val tree: JsonObject = json.parseToJsonElement(text).jsonObject
     require("version" in tree)
-    json.decodeFromJsonElement<AppData>(tree).also(::check)
+    val data = json.decodeFromJsonElement<AppData>(tree).also(::check)
+    if ("wheelDefaults" in tree) data else data.copy(wheels = data.wheels.map { it.withDefaultSettings() })
 }.getOrNull()
 
 /** Throws on values that would crash the app later. */
